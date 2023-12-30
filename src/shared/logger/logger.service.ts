@@ -5,20 +5,20 @@ import * as process from 'process';
 import { clc } from '@nestjs/common/utils/cli-colors.util';
 import { SPLAT } from 'triple-beam';
 
-const colors = {
-  error: 'red',
-  warn: 'yellow',
-  info: 'green',
-  debug: 'blue',
-  verbose: 'magenta',
-};
-
 @Injectable()
 export class LoggerService implements NestLoggerService {
   private readonly logger: winston.Logger;
 
+  private readonly colors = {
+    error: 'red',
+    warn: 'yellow',
+    info: 'green',
+    debug: 'blue',
+    verbose: 'magenta',
+  };
+
   private color(level: string, message: string) {
-    return clc[colors[level]](message);
+    return clc[this.colors[level]](message);
   }
 
   constructor() {
@@ -54,7 +54,7 @@ export class LoggerService implements NestLoggerService {
       }),
     );
 
-    winston.addColors(colors);
+    winston.addColors(this.colors);
 
     this.logger = winston.createLogger({
       level: process.env.NODE_ENV === 'production' ? 'error' : 'info',

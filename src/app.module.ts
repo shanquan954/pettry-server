@@ -9,6 +9,7 @@ import { User } from './entities/admin/user.entity';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { HttpExceptionFilter } from './common/filters/http.exception.filter';
 import { HttpInterceptor } from './common/interceptors/http.interceptor';
+import { TypeormLoggerService } from './shared/logger/typeorm-logger.service';
 
 @Module({
   imports: [
@@ -16,16 +17,21 @@ import { HttpInterceptor } from './common/interceptors/http.interceptor';
       isGlobal: true,
       envFilePath: [`.env.${process.env.NODE_ENV}`, '.env'],
     }),
-    TypeOrmModule.forRoot({
-      type: 'mysql',
-      host: 'localhost',
-      port: 3306,
-      username: 'root',
-      password: '123456',
-      database: 'nest_demo',
-      entities: [User],
-      synchronize: true,
-      logging: true,
+    TypeOrmModule.forRootAsync({
+      inject: [TypeormLoggerService],
+      imports: [SharedModule],
+      useFactory: (typeormLoggerService: TypeormLoggerService) => ({
+        type: 'mysql',
+        host: 'localhost',
+        port: 3306,
+        username: 'root',
+        password: '123456',
+        database: 'nest_demo',
+        entities: [User],
+        synchronize: true,
+        logger: typeormLoggerService,
+        logging: true,
+      }),
     }),
     AdminModule,
     SharedModule,

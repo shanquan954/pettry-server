@@ -1,9 +1,9 @@
 import { Global, Module } from '@nestjs/common';
-import { LoggerService } from './logger/logger.service';
+import { LoggerModule } from './logger/logger.module';
 
 @Global()
 @Module({
-  providers: [LoggerService],
-  exports: [LoggerService],
+  imports: [LoggerModule.register({ options: true })],
+  exports: [LoggerModule],
 })
 export class SharedModule {}
