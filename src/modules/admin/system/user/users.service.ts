@@ -1,0 +1,92 @@
+import { HttpException, Injectable } from '@nestjs/common';
+import { CreateUserDto, UpdateUserDto } from './user.dto';
+import { User } from '../../../../entities/admin/user.entity';
+import { plainToClass } from 'class-transformer';
+import { Repository } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import bcrypt from 'bcrypt';
+import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
+import _ from 'lodash';
+import { PaginatedResult } from '../../../../common/class/result.class';
+
+@Injectable()
+export class UsersService {
+  private readonly selectFields: (keyof User)[] = [
+    'id',
+    'avatar',
+    'username',
+    'nickname',
+    'createTime',
+    'updateTime',
+  ];
+
+  constructor(
+    @InjectRepository(User) private readonly userRepository: Repository<User>,
+  ) {}
+
+  /**
+   * 创建用户
+   * @param createUserDto
+   */
+  async create(createUserDto: CreateUserDto) {
+    const user: User = plainToClass(User, createUserDto);
+    user.password = bcrypt.hashSync(user.password, 10);
+    await this.userRepository.save(user);
+  }
+
+  /**
+   * 删除用户
+   * @param id
+   */
+  async delete(id: string) {
+    const result = await this.userRepository.delete(id);
+    return result.affected > 0;
+  }
+
+  /**
+   * 更新用户
+   * @param id
+   * @param updateUserDto
+   */
+  async update(id: string, updateUserDto: UpdateUserDto) {
+    const result = await this.userRepository.update(id, updateUserDto);
+    return result.affected > 0;
+  }
+
+  /**
+   * 查询用户
+   * @param id
+   */
+  async findOne(id: number) {
+    const user = await this.userRepository.findOne({
+      where: { id },
+      select: this.selectFields,
+    });
+    if (_.isEmpty(user)) {
+      throw new HttpException('用户不存在', 404);
+    }
+    return user;
+  }
+
+  /**
+   * 分页查询用户
+   * @param pageOptionsDto
+   */
+  async findAll(
+    pageOptionsDto: PageOptionsDto,
+  ): Promise<PaginatedResult<User>> {
+    const result = await this.userRepository.find({
+      select: this.selectFields,
+      skip: (pageOptionsDto.page - 1) * pageOptionsDto.limit,
+      take: pageOptionsDto.limit,
+    });
+    return {
+      list: result,
+      pagination: {
+        total: await this.userRepository.count(),
+        page: pageOptionsDto.page,
+        size: pageOptionsDto.limit,
+      },
+    };
+  }
+}

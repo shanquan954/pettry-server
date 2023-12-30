@@ -1,0 +1,64 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import { UsersService } from './users.service';
+import { CreateUserDto, UpdateUserDto } from './user.dto';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { User } from '../../../../entities/admin/user.entity';
+import {
+  ApiOkResponseData,
+  ApiOkResponsePaginated,
+  Result,
+} from '../../../../common/class/result.class';
+import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
+
+@ApiTags('用户模块')
+@Controller('users')
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Get()
+  @ApiOperation({ summary: '获取用户列表' })
+  @ApiOkResponsePaginated(User)
+  findAll(@Body() pageOptionsDto: PageOptionsDto) {
+    return this.usersService.findAll(pageOptionsDto);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: '获取用户信息' })
+  @ApiOkResponseData(User)
+  findOne(@Param('id') id: number) {
+    return this.usersService.findOne(id);
+  }
+
+  @Post()
+  @ApiOperation({ summary: '创建用户' })
+  @ApiOkResponseData(User)
+  create(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: '更新用户' })
+  @ApiOkResponse({ type: Result })
+  async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
+    return (await this.usersService.update(id, updateUserDto))
+      ? Result.success('更新成功')
+      : Result.error('更新失败');
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: '删除用户' })
+  @ApiOkResponse({ type: Result })
+  async delete(@Param('id') id: string) {
+    return (await this.usersService.delete(id))
+      ? Result.success('删除成功')
+      : Result.error('删除失败');
+  }
+}
