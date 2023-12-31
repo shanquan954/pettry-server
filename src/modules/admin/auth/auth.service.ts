@@ -1,0 +1,45 @@
+import { HttpException, Injectable } from '@nestjs/common';
+import { LoginDto } from './auth.dto';
+import { UsersService } from '../system/user/users.service';
+import bcrypt from 'bcrypt';
+import { v4 } from 'uuid';
+import { JwtService } from '@nestjs/jwt';
+import { RedisService } from '../../../shared/redis/redis.service';
+import { USER_PASSWORD_VERSION_PREFIX } from './auth.constants';
+import _ from 'lodash';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly jwtService: JwtService,
+    private readonly redisService: RedisService,
+  ) {}
+
+  async login(loginDto: LoginDto) {
+    const user = await this.usersService.findOneByUsername(
+      loginDto.username,
+      true,
+    );
+    if (_.isEmpty(user)) {
+      throw new HttpException('用户不存在', 404);
+    }
+    if (!bcrypt.compareSync(loginDto.password, user.password)) {
+      throw new HttpException('用户名或密码错误', 401);
+    }
+    const redis = this.redisService.getRedis();
+    const version_redis = await redis.get(
+      USER_PASSWORD_VERSION_PREFIX + ':' + user.id,
+    );
+    const version = version_redis || v4();
+    const payload = {
+      sub: user.id,
+      version,
+    };
+    redis.set(USER_PASSWORD_VERSION_PREFIX + ':' + user.id, version);
+    const accessToken = this.jwtService.sign(payload);
+    return {
+      accessToken,
+    };
+  }
+}

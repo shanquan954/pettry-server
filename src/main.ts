@@ -20,7 +20,10 @@ async function bootstrap() {
   );
 
   // swagger
-  const documentConfig = new DocumentBuilder().setTitle('nest_demo').build();
+  const documentConfig = new DocumentBuilder()
+    .setTitle('nest_demo')
+    .addBearerAuth()
+    .build();
   const document = SwaggerModule.createDocument(app, documentConfig);
   SwaggerModule.setup('api', app, document);
 

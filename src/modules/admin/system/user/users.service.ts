@@ -31,6 +31,9 @@ export class UsersService {
   async create(createUserDto: CreateUserDto) {
     const user: User = plainToClass(User, createUserDto);
     user.password = bcrypt.hashSync(user.password, 10);
+    if (await this.userRepository.findOneBy({ username: user.username })) {
+      throw new HttpException('用户名已存在', 400);
+    }
     await this.userRepository.save(user);
   }
 
@@ -61,6 +64,21 @@ export class UsersService {
     const user = await this.userRepository.findOne({
       where: { id },
       select: this.selectFields,
+    });
+    if (_.isEmpty(user)) {
+      throw new HttpException('用户不存在', 404);
+    }
+    return user;
+  }
+
+  async findOneByUsername(username: string, withPassword: boolean = false) {
+    const selectFields = [...this.selectFields];
+    if (withPassword) {
+      selectFields.push('password');
+    }
+    const user = await this.userRepository.findOne({
+      where: { username },
+      select: selectFields,
     });
     if (_.isEmpty(user)) {
       throw new HttpException('用户不存在', 404);

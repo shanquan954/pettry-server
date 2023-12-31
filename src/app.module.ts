@@ -6,10 +6,11 @@ import { SharedModule } from './shared/shared.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdminModule } from './modules/admin/admin.module';
 import { User } from './entities/admin/user.entity';
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { HttpExceptionFilter } from './common/filters/http.exception.filter';
 import { HttpInterceptor } from './common/interceptors/http.interceptor';
 import { TypeormLoggerService } from './shared/logger/typeorm-logger.service';
+import { AuthGuard } from './modules/admin/auth/auth.guard';
 
 @Module({
   imports: [
@@ -50,6 +51,10 @@ import { TypeormLoggerService } from './shared/logger/typeorm-logger.service';
     {
       provide: APP_INTERCEPTOR,
       useClass: ClassSerializerInterceptor,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: AuthGuard,
     },
   ],
 })

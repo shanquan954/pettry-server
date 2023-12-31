@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsStrongPassword } from 'class-validator';
+import { IsNotEmpty, IsString, Matches } from 'class-validator';
 import { ApiProperty, PickType } from '@nestjs/swagger';
 
 export class CreateUserDto {
@@ -7,7 +7,9 @@ export class CreateUserDto {
   @ApiProperty({ description: '用户名', example: 'shixi' })
   username: string;
   @IsNotEmpty()
-  @IsStrongPassword()
+  @Matches(/^[0-9A-Za-z!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]{6,20}$/, {
+    message: '密码格式不正确',
+  })
   @ApiProperty()
   password: string;
   @IsNotEmpty()

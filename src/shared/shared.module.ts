@@ -1,10 +1,18 @@
 import { Global, Module } from '@nestjs/common';
 import { LoggerModule } from './logger/logger.module';
 import { RedisModule } from './redis/redis.module';
+import { JwtModule } from '@nestjs/jwt';
 
 @Global()
 @Module({
-  imports: [LoggerModule.register(true), RedisModule.register({})],
-  exports: [LoggerModule, RedisModule],
+  imports: [
+    LoggerModule.register(true),
+    RedisModule.register({}),
+    JwtModule.register({
+      secret: 'secretKey',
+      signOptions: { expiresIn: '7d' },
+    }),
+  ],
+  exports: [LoggerModule, RedisModule, JwtModule],
 })
 export class SharedModule {}

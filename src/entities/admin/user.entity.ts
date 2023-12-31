@@ -1,8 +1,15 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  BeforeInsert,
+  Column,
+  Entity,
+  PrimaryGeneratedColumn,
+  Unique,
+} from 'typeorm';
 import { BaseEntity } from '../base.entity';
 import { ApiProperty } from '@nestjs/swagger';
 
 @Entity()
+@Unique(['username'])
 export class User extends BaseEntity {
   @PrimaryGeneratedColumn()
   @ApiProperty()
@@ -18,4 +25,11 @@ export class User extends BaseEntity {
   @Column()
   @ApiProperty()
   avatar: string;
+
+  @BeforeInsert()
+  defaultAvatar() {
+    this.avatar = this.avatar
+      ? this.avatar
+      : `https://ui-avatars.com/api/?name=${this.nickname}`;
+  }
 }
