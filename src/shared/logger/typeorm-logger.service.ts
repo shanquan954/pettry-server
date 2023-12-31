@@ -36,13 +36,15 @@ export class TypeormLoggerService implements Logger {
         format: winston.format.json(),
       };
 
+    const onlyWarn = winston.format((info) => {
+      return info.level === 'warn' ? info : false;
+    });
+
     const slowTransport = new WinstonDailyRotateFile(
       Object.assign(transportConfig, {
         level: 'warn',
         dirname: 'logs/sql-slow',
-        format: winston.format((info) => {
-          return info.level === 'warn' ? info : false;
-        }),
+        format: winston.format.combine(onlyWarn()),
       }),
     );
 
