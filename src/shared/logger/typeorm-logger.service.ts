@@ -2,7 +2,7 @@ import { Logger, LoggerOptions } from 'typeorm';
 import winston from 'winston';
 import { Inject, Injectable } from '@nestjs/common';
 import WinstonDailyRotateFile from 'winston-daily-rotate-file';
-import { ConfigModuleOptions, MODULE_OPTIONS_TOKEN } from './logger.configure';
+import { MODULE_OPTIONS_TOKEN } from './logger.configure';
 import process from 'process';
 import { clc } from '@nestjs/common/utils/cli-colors.util';
 
@@ -22,11 +22,9 @@ export class TypeormLoggerService implements Logger {
     return clc[this.colors[level]](message);
   }
 
-  private readonly options: LoggerOptions = this.moduleOptions.options;
-
   constructor(
     @Inject(MODULE_OPTIONS_TOKEN)
-    private readonly moduleOptions: ConfigModuleOptions,
+    private readonly options: LoggerOptions,
   ) {
     const transportConfig: WinstonDailyRotateFile.DailyRotateFileTransportOptions =
       {

@@ -3,7 +3,7 @@ import { LoggerModule } from './logger/logger.module';
 
 @Global()
 @Module({
-  imports: [LoggerModule.register({ options: true })],
+  imports: [LoggerModule.register(true)],
   exports: [LoggerModule],
 })
 export class SharedModule {}
