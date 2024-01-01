@@ -18,3 +18,23 @@ export const CurrentUser = createParamDecorator(
     return data ? user?.[data] : user;
   },
 );
+
+export interface PermissionOptions {
+  permission: string;
+  name: string;
+}
+
+export const PERMISSIONS = Symbol('PERMISSIONS');
+
+export const Permission = (
+  permissionOptions: PermissionOptions | string,
+  name?: string,
+) => {
+  if (typeof permissionOptions === 'string') {
+    return SetMetadata(PERMISSIONS, {
+      permission: permissionOptions,
+      name,
+    } as PermissionOptions);
+  }
+  return SetMetadata(PERMISSIONS, permissionOptions);
+};

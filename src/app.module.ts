@@ -11,6 +11,8 @@ import { HttpExceptionFilter } from './common/filters/http.exception.filter';
 import { HttpInterceptor } from './common/interceptors/http.interceptor';
 import { TypeormLoggerService } from './shared/logger/typeorm-logger.service';
 import { AuthGuard } from './modules/admin/auth/auth.guard';
+import { Role } from './entities/admin/role.entity';
+import { Menu } from './entities/admin/menu.entity';
 
 @Module({
   imports: [
@@ -28,10 +30,9 @@ import { AuthGuard } from './modules/admin/auth/auth.guard';
         username: 'root',
         password: '123456',
         database: 'nest_demo',
-        entities: [User],
+        entities: [User, Role, Menu],
         synchronize: true,
         logger: typeormLoggerService,
-        logging: true,
       }),
     }),
     AdminModule,

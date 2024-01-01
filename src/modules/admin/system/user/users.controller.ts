@@ -17,6 +17,7 @@ import {
   Result,
 } from '../../../../common/class/result.class';
 import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
+import { Permission } from '../../auth/auth.decorator';
 
 @ApiTags('用户模块')
 @Controller('users')
@@ -26,6 +27,7 @@ export class UsersController {
   @Get()
   @ApiOperation({ summary: '获取用户列表' })
   @ApiOkResponsePaginated(User)
+  @Permission('system:user:list', '列表')
   findAll(@Body() pageOptionsDto: PageOptionsDto) {
     return this.usersService.findAll(pageOptionsDto);
   }
@@ -33,6 +35,7 @@ export class UsersController {
   @Get(':id')
   @ApiOperation({ summary: '获取用户信息' })
   @ApiOkResponseData(User)
+  @Permission('system:user:get', '详情')
   findOne(@Param('id') id: number) {
     return this.usersService.findOne(id);
   }
@@ -40,6 +43,7 @@ export class UsersController {
   @Post()
   @ApiOperation({ summary: '创建用户' })
   @ApiOkResponseData(User)
+  @Permission('system:user:create', '创建')
   create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
@@ -47,15 +51,15 @@ export class UsersController {
   @Patch(':id')
   @ApiOperation({ summary: '更新用户' })
   @ApiOkResponse({ type: Result })
-  async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return (await this.usersService.update(id, updateUserDto))
-      ? Result.success('更新成功')
-      : Result.error('更新失败');
+  @Permission('system:user:update', '更新')
+  async update(@Param('id') id: number, @Body() updateUserDto: UpdateUserDto) {
+    await this.usersService.update(id, updateUserDto);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: '删除用户' })
   @ApiOkResponse({ type: Result })
+  @Permission('system:user:delete', '删除')
   async delete(@Param('id') id: string) {
     return (await this.usersService.delete(id))
       ? Result.success('删除成功')

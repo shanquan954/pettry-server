@@ -15,6 +15,11 @@ export class CreateUserDto {
   @IsNotEmpty()
   @ApiProperty()
   nickname: string;
+  @ApiProperty({ type: [Number], description: '角色' })
+  roles: number[];
 }
 
-export class UpdateUserDto extends PickType(CreateUserDto, ['nickname']) {}
+export class UpdateUserDto extends PickType(CreateUserDto, [
+  'nickname',
+  'roles',
+]) {}

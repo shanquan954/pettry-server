@@ -8,6 +8,7 @@ import bcrypt from 'bcrypt';
 import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
 import _ from 'lodash';
 import { PaginatedResult } from '../../../../common/class/result.class';
+import { RoleService } from '../role/role.service';
 
 @Injectable()
 export class UsersService {
@@ -22,6 +23,7 @@ export class UsersService {
 
   constructor(
     @InjectRepository(User) private readonly userRepository: Repository<User>,
+    private readonly roleService: RoleService,
   ) {}
 
   /**
@@ -51,9 +53,16 @@ export class UsersService {
    * @param id
    * @param updateUserDto
    */
-  async update(id: string, updateUserDto: UpdateUserDto) {
-    const result = await this.userRepository.update(id, updateUserDto);
-    return result.affected > 0;
+  async update(id: number, updateUserDto: UpdateUserDto) {
+    const user = await this.userRepository.findOneBy({ id });
+    if (!_.isEmpty(updateUserDto.roles)) {
+      user.roles = await this.roleService.findAllByIds(updateUserDto.roles);
+    } else {
+      user.roles = [];
+    }
+    await this.userRepository.save(user, {
+      data: plainToClass(User, updateUserDto),
+    });
   }
 
   /**

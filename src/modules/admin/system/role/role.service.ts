@@ -1,0 +1,95 @@
+import { HttpException, Injectable } from '@nestjs/common';
+import { Role } from '../../../../entities/admin/role.entity';
+import { plainToClass } from 'class-transformer';
+import { In, Repository } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
+import _ from 'lodash';
+import { PaginatedResult } from '../../../../common/class/result.class';
+import { CreateRoleDto, UpdateRoleDto } from './role.dto';
+import { MenuService } from '../menu/menu.service';
+
+@Injectable()
+export class RoleService {
+  constructor(
+    @InjectRepository(Role) private readonly roleRepository: Repository<Role>,
+    private readonly menuService: MenuService,
+  ) {}
+
+  /**
+   * 创建角色
+   * @param createRoleDto
+   */
+  async create(createRoleDto: CreateRoleDto) {
+    const role: Role = plainToClass(Role, createRoleDto);
+    if (!_.isEmpty(createRoleDto.menus)) {
+      role.menus = await this.menuService.findAllByIds(createRoleDto.menus);
+    }
+    await this.roleRepository.save(role);
+  }
+
+  /**
+   * 删除角色
+   * @param id
+   */
+  async delete(id: string) {
+    const result = await this.roleRepository.delete(id);
+    return result.affected > 0;
+  }
+
+  /**
+   * 更新角色
+   * @param id
+   * @param updateRoleDto
+   */
+  async update(id: number, updateRoleDto: UpdateRoleDto) {
+    const role = await this.roleRepository.findOneBy({ id });
+    if (!_.isEmpty(updateRoleDto.menus)) {
+      role.menus = await this.menuService.findAllByIds(updateRoleDto.menus);
+    } else {
+      role.menus = [];
+    }
+    await this.roleRepository.save(role, {
+      data: plainToClass(Role, updateRoleDto),
+    });
+  }
+
+  /**
+   * 查询角色
+   * @param id
+   */
+  async findOne(id: number) {
+    const role = await this.roleRepository.findOne({
+      where: { id },
+    });
+    if (_.isEmpty(role)) {
+      throw new HttpException('角色不存在', 404);
+    }
+    return role;
+  }
+
+  /**
+   * 分页查询角色
+   * @param pageOptionsDto
+   */
+  async findAll(
+    pageOptionsDto: PageOptionsDto,
+  ): Promise<PaginatedResult<Role>> {
+    const result = await this.roleRepository.find({
+      skip: (pageOptionsDto.page - 1) * pageOptionsDto.limit,
+      take: pageOptionsDto.limit,
+    });
+    return {
+      list: result,
+      pagination: {
+        total: await this.roleRepository.count(),
+        page: pageOptionsDto.page,
+        size: pageOptionsDto.limit,
+      },
+    };
+  }
+
+  async findAllByIds(roles: number[]) {
+    return this.roleRepository.findBy({ id: In(roles) });
+  }
+}
