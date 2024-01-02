@@ -92,4 +92,19 @@ export class RoleService {
   async findAllByIds(roles: number[]) {
     return this.roleRepository.findBy({ id: In(roles) });
   }
+
+  async findRolesOwnMenus(ids: number[], isSuper: boolean = false) {
+    if (isSuper) {
+      return this.menuService.findAllPermission();
+    }
+    const roles = await this.roleRepository.find({
+      where: { id: In(ids) },
+      relations: ['menus'],
+    });
+    return roles
+      .map((role) => role.menus)
+      .map((menus) => menus)
+      .flat()
+      .map((menu) => menu.permission);
+  }
 }

@@ -9,6 +9,11 @@ import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
 import _ from 'lodash';
 import { PaginatedResult } from '../../../../common/class/result.class';
 import { RoleService } from '../role/role.service';
+import { Role } from '../../../../entities/admin/role.entity';
+import {
+  DEFAULT_ADMIN_PASSWORD,
+  SUPER_ADMIN_ROLE_LABEL,
+} from '../../auth/auth.constants';
 
 @Injectable()
 export class UsersService {
@@ -23,6 +28,7 @@ export class UsersService {
 
   constructor(
     @InjectRepository(User) private readonly userRepository: Repository<User>,
+    @InjectRepository(Role) private readonly roleRepository: Repository<Role>,
     private readonly roleService: RoleService,
   ) {}
 
@@ -36,7 +42,7 @@ export class UsersService {
     if (await this.userRepository.findOneBy({ username: user.username })) {
       throw new HttpException('用户名已存在', 400);
     }
-    await this.userRepository.save(user);
+    return await this.userRepository.save(user);
   }
 
   /**
@@ -115,5 +121,50 @@ export class UsersService {
         size: pageOptionsDto.limit,
       },
     };
+  }
+
+  async findUserPermission(id: number) {
+    const user = await this.userRepository.findOne({
+      where: { id },
+      relations: ['roles'],
+    });
+    const ids = user.roles.map((role) => role.id);
+    if (user.roles.length === 0) {
+      return [];
+    } else if (
+      user.roles.find((role) => role.label === SUPER_ADMIN_ROLE_LABEL)
+    ) {
+      return await this.roleService.findRolesOwnMenus(ids, true);
+    }
+    return await this.roleService.findRolesOwnMenus(ids);
+  }
+
+  async createSuperRoleIfNotPresent() {
+    const role = await this.roleRepository.findOne({
+      where: { label: SUPER_ADMIN_ROLE_LABEL },
+      relations: ['users'],
+    });
+    if (_.isEmpty(role)) {
+      const user = await this.create({
+        username: 'admin',
+        password: DEFAULT_ADMIN_PASSWORD,
+        nickname: '超级管理员',
+        roles: [],
+      });
+      await this.roleRepository.save({
+        label: SUPER_ADMIN_ROLE_LABEL,
+        name: 'SuperAdmin',
+        users: [user],
+      } as Role);
+    } else if (_.isEmpty(role.users)) {
+      const user = await this.create({
+        username: 'admin',
+        password: DEFAULT_ADMIN_PASSWORD,
+        nickname: '超级管理员',
+        roles: [],
+      });
+      role.users = [user];
+      await this.roleRepository.save(role);
+    }
   }
 }

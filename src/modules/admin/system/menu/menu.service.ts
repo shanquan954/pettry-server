@@ -1,70 +1,95 @@
 import { HttpException, Injectable, OnModuleInit } from '@nestjs/common';
 import { Menu } from '../../../../entities/admin/menu.entity';
 import { plainToClass } from 'class-transformer';
-import { In, Repository } from 'typeorm';
+import { In, TreeRepository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
 import _ from 'lodash';
 import { PaginatedResult } from '../../../../common/class/result.class';
 import { CreateMenuDto, UpdateMenuDto } from './menu.dto';
 import { DiscoveryService } from '@golevelup/nestjs-discovery';
-import { PermissionOptions, PERMISSIONS } from '../../auth/auth.decorator';
+import { MENU_PERMISSION, MenuOptions } from './menu.decorator';
 import { MenuType } from './menu.enum';
 
 @Injectable()
 export class MenuService implements OnModuleInit {
   constructor(
-    @InjectRepository(Menu) private readonly menuRepository: Repository<Menu>,
+    @InjectRepository(Menu)
+    private readonly menuRepository: TreeRepository<Menu>,
     private readonly discoveryService: DiscoveryService,
   ) {}
 
   async onModuleInit() {
     const permissions_discover =
-      await this.discoveryService.controllerMethodsWithMetaAtKey<PermissionOptions>(
-        PERMISSIONS,
+      await this.discoveryService.controllerMethodsWithMetaAtKey<MenuOptions>(
+        MENU_PERMISSION,
       );
     const generatedMenu = await this.menuRepository.findBy({ generated: true });
 
+    const menusMap = new Map<string, Menu>();
+
     for (const permission_discover of permissions_discover) {
-      // 获取名称
-      const permissions = permission_discover.meta.permission.split(':');
-      const menus: Menu[] = [];
-      for (let i = 0; i < permissions.length; i++) {
-        const permission = permissions.slice(0, i + 1).join(':');
-        let menu = await this.menuRepository.findOneBy({ permission });
-        if (!menu) {
-          let parentId: number;
-          let type: MenuType;
-          let name: string = permission;
-          if (menus.length > 0) {
-            parentId = menus[menus.length - 1].id;
-          } else {
-            parentId = 0;
-          }
-          if (i === permissions.length - 1) {
-            type = MenuType.ACTION;
-            name = permission_discover.meta.name;
-          } else if (i === permissions.length - 2) {
-            type = MenuType.MENU;
-          } else {
-            type = MenuType.DIR;
-          }
-          menu = await this.menuRepository.save({
+      const p = permission_discover.meta.permission.split(':');
+      let type: MenuType;
+      for (let i = 0; i < p.length; i++) {
+        type = this.getMenuTypeByIndex(i, p.length);
+        const permission = p.slice(0, i + 1).join(':');
+        let menu: Menu;
+        if (i === 0) {
+          menu = await this.getMenuByPermission(
             permission,
-            name,
+            permission_discover.meta.name,
             type,
-            parentId,
-            generated: true,
-          });
+          );
+        } else {
+          const menu_parent = menusMap.get(p.slice(0, i).join(':'));
+          menu = await this.getMenuByPermission(
+            permission,
+            permission_discover.meta.name,
+            type,
+            menu_parent,
+          );
         }
+        menusMap.set(permission, menu);
         _.remove(generatedMenu, (item) => item.id === menu.id);
-        menus.push(menu);
       }
     }
     for (const menu of generatedMenu) {
       menu.roles = [];
+      menu.parent = null;
+      menu.children = [];
       await this.menuRepository.save(menu);
       await this.menuRepository.delete(menu.id);
+    }
+  }
+
+  private getMenuTypeByIndex(index: number, length: number) {
+    if (index === length - 1) {
+      return MenuType.ACTION;
+    } else if (index === length - 2) {
+      return MenuType.MENU;
+    } else {
+      return MenuType.DIR;
+    }
+  }
+
+  private async getMenuByPermission(
+    permission: string,
+    name: string,
+    type: MenuType,
+    parent: Menu = null,
+  ) {
+    const menu = await this.menuRepository.findOneBy({ permission });
+    if (menu) {
+      return menu;
+    } else {
+      return this.menuRepository.save({
+        permission,
+        name,
+        type,
+        parent,
+        generated: true,
+      });
     }
   }
 
@@ -135,5 +160,14 @@ export class MenuService implements OnModuleInit {
 
   async findAllByIds(menus: number[]) {
     return this.menuRepository.findBy({ id: In(menus) });
+  }
+
+  async tree() {
+    return this.menuRepository.findTrees();
+  }
+
+  async findAllPermission() {
+    const menus = await this.menuRepository.find({ cache: true });
+    return menus.map((item) => item.permission);
   }
 }

@@ -1,27 +1,26 @@
 import {
-  BaseEntity,
   Column,
   Entity,
-  JoinColumn,
   ManyToMany,
-  ManyToOne,
-  OneToMany,
   PrimaryGeneratedColumn,
+  Tree,
+  TreeChildren,
+  TreeParent,
   Unique,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
-import { Role } from './role.entity';
 import { MenuType } from '../../modules/admin/system/menu/menu.enum';
+import { BaseEntity } from '../base.entity';
+import { Role } from './role.entity';
 
 @Entity()
 @Unique(['permission'])
+@Tree('closure-table')
 export class Menu extends BaseEntity {
   @PrimaryGeneratedColumn()
   @ApiProperty()
   id: number;
   @ApiProperty()
-  @Column({ default: 0 })
-  parentId: number;
   @ApiProperty()
   @Column()
   name: string;
@@ -56,12 +55,8 @@ export class Menu extends BaseEntity {
 
   @ManyToMany(() => Role, (role) => role.menus)
   roles: Role[];
-  @ManyToOne(() => Menu, (menu) => menu.children, {
-    nullable: true,
-    createForeignKeyConstraints: false,
-  })
-  @JoinColumn({ name: 'parentId' })
+  @TreeParent()
   parent: Menu;
-  @OneToMany(() => Menu, (menu) => menu.parent)
+  @TreeChildren()
   children: Menu[];
 }

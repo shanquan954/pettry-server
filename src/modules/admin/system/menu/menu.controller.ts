@@ -17,7 +17,7 @@ import {
   Result,
 } from '../../../../common/class/result.class';
 import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
-import { Permission } from '../../auth/auth.decorator';
+import { MenuPermission } from './menu.decorator';
 
 @ApiTags('菜单模块')
 @Controller('menu')
@@ -27,15 +27,23 @@ export class MenuController {
   @Get()
   @ApiOperation({ summary: '获取菜单列表' })
   @ApiOkResponsePaginated(Menu)
-  @Permission('system:menu:list', '列表')
+  @MenuPermission('system:menu:list', '列表')
   findAll(@Body() pageOptionsDto: PageOptionsDto) {
     return this.menuService.findAll(pageOptionsDto);
+  }
+
+  @Get('tree')
+  @ApiOperation({ summary: '获取树形菜单' })
+  @ApiOkResponseData(Menu)
+  @MenuPermission('system:menu:tree', '树形菜单')
+  tree() {
+    return this.menuService.tree();
   }
 
   @Get(':id')
   @ApiOperation({ summary: '获取菜单信息' })
   @ApiOkResponseData(Menu)
-  @Permission('system:menu:get', '详情')
+  @MenuPermission('system:menu:get', '详情')
   findOne(@Param('id') id: number) {
     return this.menuService.findOne(id);
   }
@@ -43,7 +51,7 @@ export class MenuController {
   @Post()
   @ApiOperation({ summary: '创建菜单' })
   @ApiOkResponseData(Menu)
-  @Permission('system:menu:create', '创建')
+  @MenuPermission('system:menu:create', '创建')
   create(@Body() createMenuDto: CreateMenuDto) {
     return this.menuService.create(createMenuDto);
   }
@@ -51,7 +59,7 @@ export class MenuController {
   @Patch(':id')
   @ApiOperation({ summary: '更新菜单' })
   @ApiOkResponse({ type: Result })
-  @Permission('system:menu:update', '更新')
+  @MenuPermission('system:menu:update', '更新')
   async update(@Param('id') id: number, @Body() updateMenuDto: UpdateMenuDto) {
     await this.menuService.update(id, updateMenuDto);
   }
@@ -59,7 +67,7 @@ export class MenuController {
   @Delete(':id')
   @ApiOperation({ summary: '删除菜单' })
   @ApiOkResponse({ type: Result })
-  @Permission('system:menu:delete', '删除')
+  @MenuPermission('system:menu:delete', '删除')
   async delete(@Param('id') id: string) {
     return (await this.menuService.delete(id))
       ? Result.success('删除成功')

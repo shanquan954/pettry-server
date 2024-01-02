@@ -4,22 +4,33 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Observable } from 'rxjs';
 import { Reflector } from '@nestjs/core';
-import { PUBLIC, REQUEST_USER } from './auth.decorator';
+import { NOPERMISSION, PUBLIC, REQUEST_USER } from './auth.decorator';
 import { JwtService } from '@nestjs/jwt';
+import { JwtPayload } from './auth.interface';
+import { UsersService } from '../system/user/users.service';
+import { RedisService } from '../../../shared/redis/redis.service';
+import { USER_PASSWORD_VERSION_PREFIX } from './auth.constants';
+import { MENU_PERMISSION, MenuOptions } from '../system/menu/menu.decorator';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly jwtService: JwtService,
+    private readonly userService: UsersService,
+    private readonly redisService: RedisService,
   ) {}
-  canActivate(
-    context: ExecutionContext,
-  ): boolean | Promise<boolean> | Observable<boolean> {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.get<boolean>(PUBLIC, context.getHandler());
     if (isPublic) {
+      return true;
+    }
+    const noPermission = this.reflector.get<boolean>(
+      NOPERMISSION,
+      context.getHandler(),
+    );
+    if (noPermission) {
       return true;
     }
     const request = context.switchToHttp().getRequest();
@@ -32,10 +43,28 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('登录无效或无权限访问');
     }
     try {
-      request[REQUEST_USER] = this.jwtService.verify(token);
+      request[REQUEST_USER] = this.jwtService.verify<JwtPayload>(token);
     } catch (e) {
       throw new UnauthorizedException(e.message);
     }
-    return true;
+
+    const passwordVersion = await this.redisService
+      .getRedis()
+      .get(`${USER_PASSWORD_VERSION_PREFIX}:${request[REQUEST_USER].sub}`);
+
+    if (passwordVersion !== request[REQUEST_USER].version) {
+      throw new UnauthorizedException('登录无效或无权限访问');
+    }
+
+    const action_permissions = this.reflector.get<MenuOptions>(
+      MENU_PERMISSION,
+      context.getHandler(),
+    );
+
+    const permissions = await this.userService.findUserPermission(
+      request[REQUEST_USER].sub,
+    );
+
+    return permissions.indexOf(action_permissions.permission) !== -1;
   }
 }

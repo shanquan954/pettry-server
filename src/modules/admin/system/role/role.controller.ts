@@ -17,7 +17,7 @@ import {
   Result,
 } from '../../../../common/class/result.class';
 import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
-import { Permission } from '../../auth/auth.decorator';
+import { MenuPermission } from '../menu/menu.decorator';
 
 @ApiTags('角色模块')
 @Controller('role')
@@ -27,7 +27,7 @@ export class RoleController {
   @Get()
   @ApiOperation({ summary: '获取角色列表' })
   @ApiOkResponsePaginated(Role)
-  @Permission('system:role:list', '列表')
+  @MenuPermission('system:role:list', '列表')
   findAll(@Body() pageOptionsDto: PageOptionsDto) {
     return this.roleService.findAll(pageOptionsDto);
   }
@@ -35,7 +35,7 @@ export class RoleController {
   @Get(':id')
   @ApiOperation({ summary: '获取角色信息' })
   @ApiOkResponseData(Role)
-  @Permission('system:role:get', '详情')
+  @MenuPermission('system:role:get', '详情')
   findOne(@Param('id') id: number) {
     return this.roleService.findOne(id);
   }
@@ -43,7 +43,7 @@ export class RoleController {
   @Post()
   @ApiOperation({ summary: '创建角色' })
   @ApiOkResponseData(Role)
-  @Permission('system:role:create', '创建')
+  @MenuPermission('system:role:create', '创建')
   create(@Body() createRoleDto: CreateRoleDto) {
     return this.roleService.create(createRoleDto);
   }
@@ -51,7 +51,7 @@ export class RoleController {
   @Patch(':id')
   @ApiOperation({ summary: '更新角色' })
   @ApiOkResponse({ type: Result })
-  @Permission('system:role:update', '更新')
+  @MenuPermission('system:role:update', '更新')
   async update(@Param('id') id: number, @Body() updateRoleDto: UpdateRoleDto) {
     await this.roleService.update(id, updateRoleDto);
   }
@@ -59,7 +59,7 @@ export class RoleController {
   @Delete(':id')
   @ApiOperation({ summary: '删除角色' })
   @ApiOkResponse({ type: Result })
-  @Permission('system:role:delete', '删除')
+  @MenuPermission('system:role:delete', '删除')
   async delete(@Param('id') id: string) {
     return (await this.roleService.delete(id))
       ? Result.success('删除成功')
