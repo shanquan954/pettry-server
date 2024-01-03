@@ -19,13 +19,15 @@ async function bootstrap() {
     }),
   );
 
-  // swagger
-  const documentConfig = new DocumentBuilder()
-    .setTitle('nest_demo')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, documentConfig);
-  SwaggerModule.setup('api', app, document);
+  if (process.env.NODE_ENV === 'development') {
+    // swagger
+    const documentConfig = new DocumentBuilder()
+      .setTitle('nest_demo')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, documentConfig);
+    SwaggerModule.setup('api', app, document);
+  }
 
   await app.listen(process.env.APP_PORT);
   logger.log(
