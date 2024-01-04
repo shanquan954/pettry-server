@@ -4,7 +4,7 @@ import { IsNotEmpty, MinLength } from 'class-validator';
 export class LoginDto {
   @ApiProperty()
   @IsNotEmpty()
-  @MinLength(1)
+  @MinLength(2)
   username: string;
   @ApiProperty()
   @IsNotEmpty()

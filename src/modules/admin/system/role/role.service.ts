@@ -1,18 +1,21 @@
 import { HttpException, Injectable } from '@nestjs/common';
 import { Role } from '../../../../entities/admin/role.entity';
 import { plainToClass } from 'class-transformer';
-import { In, Repository } from 'typeorm';
+import { In, Repository, TreeRepository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
 import _ from 'lodash';
 import { PaginatedResult } from '../../../../common/class/result.class';
 import { CreateRoleDto, UpdateRoleDto } from './role.dto';
 import { MenuService } from '../menu/menu.service';
+import { Menu } from '../../../../entities/admin/menu.entity';
 
 @Injectable()
 export class RoleService {
   constructor(
     @InjectRepository(Role) private readonly roleRepository: Repository<Role>,
+    @InjectRepository(Menu)
+    private readonly menuRepository: TreeRepository<Menu>,
     private readonly menuService: MenuService,
   ) {}
 
@@ -23,7 +26,9 @@ export class RoleService {
   async create(createRoleDto: CreateRoleDto) {
     const role: Role = plainToClass(Role, createRoleDto);
     if (!_.isEmpty(createRoleDto.menus)) {
-      role.menus = await this.menuService.findAllByIds(createRoleDto.menus);
+      role.menus = await this.menuRepository.findBy({
+        id: In(createRoleDto.menus),
+      });
     }
     await this.roleRepository.save(role);
   }
@@ -45,7 +50,9 @@ export class RoleService {
   async update(id: number, updateRoleDto: UpdateRoleDto) {
     const role = await this.roleRepository.findOneBy({ id });
     if (!_.isEmpty(updateRoleDto.menus)) {
-      role.menus = await this.menuService.findAllByIds(updateRoleDto.menus);
+      role.menus = await this.menuRepository.findBy({
+        id: In(updateRoleDto.menus),
+      });
     } else {
       role.menus = [];
     }

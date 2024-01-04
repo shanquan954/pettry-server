@@ -28,7 +28,7 @@ export class TypeormLoggerService implements Logger {
   ) {
     const transportConfig: WinstonDailyRotateFile.DailyRotateFileTransportOptions =
       {
-        filename: 'logs/%DATE%.log',
+        filename: '%DATE%.log',
         datePattern: 'YYYY-MM-DD',
         zippedArchive: true,
         maxSize: '20m',

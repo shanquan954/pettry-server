@@ -6,13 +6,16 @@ import { v4 } from 'uuid';
 import { JwtService } from '@nestjs/jwt';
 import { RedisService } from '../../../shared/redis/redis.service';
 import { USER_PASSWORD_VERSION_PREFIX } from './auth.constants';
-import _ from 'lodash';
 import { JwtPayload } from './auth.interface';
+import { InjectRepository } from '@nestjs/typeorm';
+import { User } from '../../../entities/admin/user.entity';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
   constructor(
     private readonly usersService: UsersService,
+    @InjectRepository(User) private readonly userRepository: Repository<User>,
     private readonly jwtService: JwtService,
     private readonly redisService: RedisService,
   ) {}
@@ -22,13 +25,13 @@ export class AuthService implements OnModuleInit {
   }
 
   async login(loginDto: LoginDto) {
-    const user = await this.usersService.findOneByUsername(
-      loginDto.username,
-      true,
-    );
-    if (_.isEmpty(user)) {
-      throw new HttpException('用户不存在', 404);
-    }
+    const user = await this.userRepository
+      .findOneByOrFail({
+        username: loginDto.username,
+      })
+      .catch(() => {
+        throw new HttpException('用户不存在', 404);
+      });
     if (!bcrypt.compareSync(loginDto.password, user.password)) {
       throw new HttpException('用户名或密码错误', 401);
     }

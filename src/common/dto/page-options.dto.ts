@@ -7,6 +7,7 @@ export class PageOptionsDto {
     description: '当前页包含数量',
     required: false,
     default: 10,
+    example: 10,
   })
   @Type(() => Number)
   @IsInt()
@@ -17,6 +18,7 @@ export class PageOptionsDto {
     description: '当前页包含数量',
     required: false,
     default: 1,
+    example: 1,
   })
   @Type(() => Number)
   @IsInt()

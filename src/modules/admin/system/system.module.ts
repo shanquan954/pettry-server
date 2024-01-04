@@ -14,6 +14,6 @@ import { MenuController } from './menu/menu.controller';
   imports: [TypeOrmModule.forFeature([User, Role, Menu])],
   providers: [UsersService, RoleService, MenuService],
   controllers: [UsersController, RoleController, MenuController],
-  exports: [UsersService, RoleService, MenuService],
+  exports: [UsersService, RoleService, MenuService, TypeOrmModule],
 })
 export class SystemModule {}

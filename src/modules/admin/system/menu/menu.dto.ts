@@ -1,11 +1,17 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { ApiProperty, PartialType } from '@nestjs/swagger';
+import {
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  MinLength,
+} from 'class-validator';
 import { MenuType } from './menu.enum';
 
 export class MenuDto {
   @ApiProperty({ required: false, default: 0, description: '父级菜单ID' })
   @IsInt({ message: '父级菜单必须为数字类型' })
-  parentId: number;
+  parentId?: number;
   @ApiProperty()
   @IsNotEmpty({ message: '菜单名称不能为空' })
   @IsString({ message: '菜单名称必须为字符类型' })
@@ -21,6 +27,8 @@ export class MenuDto {
     enum: MenuType,
     description: '0: 目录 1: 菜单 2: 操作',
   })
+  @IsEnum(MenuType, { message: '菜单类型错误' })
+  @IsNotEmpty()
   type: number;
   @ApiProperty({ required: false, description: '图标' })
   icon?: string;
@@ -35,4 +43,4 @@ export class MenuDto {
 }
 
 export class CreateMenuDto extends MenuDto {}
-export class UpdateMenuDto extends MenuDto {}
+export class UpdateMenuDto extends PartialType(MenuDto) {}

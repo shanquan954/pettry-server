@@ -4,7 +4,7 @@ import { AuthService } from './auth.service';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from './auth.decorator';
 
-@ApiTags('认证')
+@ApiTags('认证模块')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}

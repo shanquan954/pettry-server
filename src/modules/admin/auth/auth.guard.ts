@@ -26,6 +26,7 @@ export class AuthGuard implements CanActivate {
     if (isPublic) {
       return true;
     }
+
     const noPermission = this.reflector.get<boolean>(
       NOPERMISSION,
       context.getHandler(),
@@ -33,6 +34,7 @@ export class AuthGuard implements CanActivate {
     if (noPermission) {
       return true;
     }
+
     const request = context.switchToHttp().getRequest();
     const authorization = request.headers['authorization'];
     if (!authorization) {
@@ -51,7 +53,6 @@ export class AuthGuard implements CanActivate {
     const passwordVersion = await this.redisService
       .getRedis()
       .get(`${USER_PASSWORD_VERSION_PREFIX}:${request[REQUEST_USER].sub}`);
-
     if (passwordVersion !== request[REQUEST_USER].version) {
       throw new UnauthorizedException('登录无效或无权限访问');
     }
@@ -60,11 +61,9 @@ export class AuthGuard implements CanActivate {
       MENU_PERMISSION,
       context.getHandler(),
     );
-
     const permissions = await this.userService.findUserPermission(
       request[REQUEST_USER].sub,
     );
-
     return permissions.indexOf(action_permissions.permission) !== -1;
   }
 }

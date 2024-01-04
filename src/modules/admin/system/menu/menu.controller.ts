@@ -6,38 +6,36 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { MenuService } from './menu.service';
 import { CreateMenuDto, UpdateMenuDto } from './menu.dto';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Menu } from '../../../../entities/admin/menu.entity';
 import {
   ApiOkResponseData,
-  ApiOkResponsePaginated,
   Result,
 } from '../../../../common/class/result.class';
-import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
 import { MenuPermission } from './menu.decorator';
+import { DeleteDto } from '../../../../common/dto/delete.dto';
 
 @ApiTags('菜单模块')
 @Controller('menu')
 export class MenuController {
   constructor(private readonly menuService: MenuService) {}
 
-  @Get()
-  @ApiOperation({ summary: '获取菜单列表' })
-  @ApiOkResponsePaginated(Menu)
-  @MenuPermission('system:menu:list', '列表')
-  findAll(@Body() pageOptionsDto: PageOptionsDto) {
-    return this.menuService.findAll(pageOptionsDto);
-  }
-
   @Get('tree')
   @ApiOperation({ summary: '获取树形菜单' })
   @ApiOkResponseData(Menu)
   @MenuPermission('system:menu:tree', '树形菜单')
-  tree() {
-    return this.menuService.tree();
+  @ApiQuery({ name: 'pid', description: '父级ID', required: false, example: 0 })
+  tree(@Query('pid') pid: number = 0) {
+    return this.menuService.tree(pid);
   }
 
   @Get(':id')
@@ -64,13 +62,11 @@ export class MenuController {
     await this.menuService.update(id, updateMenuDto);
   }
 
-  @Delete(':id')
+  @Delete()
   @ApiOperation({ summary: '删除菜单' })
-  @ApiOkResponse({ type: Result })
+  @ApiOkResponseData(Number)
   @MenuPermission('system:menu:delete', '删除')
-  async delete(@Param('id') id: string) {
-    return (await this.menuService.delete(id))
-      ? Result.success('删除成功')
-      : Result.error('删除失败');
+  async delete(@Body() deleteDto: DeleteDto) {
+    return { affected: await this.menuService.delete(deleteDto) };
   }
 }
