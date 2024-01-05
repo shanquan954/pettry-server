@@ -5,9 +5,9 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { map, Observable } from 'rxjs';
-import { Result } from '../class/result.class';
+import { Result } from '../dto/result.dto';
 import { Reflector } from '@nestjs/core';
-import { TRANSFORM_KEEP_KEY_METADATA } from '../constants/decorators.constants';
+import { TRANSFORM_KEEP_KEY_METADATA } from '../decorators/keep.decorator';
 import { LoggerService } from '../../shared/logger/logger.service';
 
 @Injectable()

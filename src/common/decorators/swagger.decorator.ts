@@ -1,52 +1,6 @@
-import {
-  ApiExtraModels,
-  ApiOkResponse,
-  ApiProperty,
-  getSchemaPath,
-} from '@nestjs/swagger';
 import { applyDecorators, Type } from '@nestjs/common';
-
-export class Result<T> {
-  @ApiProperty({ default: null })
-  data: T;
-  @ApiProperty()
-  code: number;
-  @ApiProperty()
-  message: string;
-  @ApiProperty()
-  timestamp: number;
-
-  constructor(message: string, data: T, code: number) {
-    this.code = code;
-    this.data = data;
-    this.message = message;
-    this.timestamp = Date.now();
-  }
-
-  static success<T>(message: string = 'success', data: T = null) {
-    return new Result(message, data, 1);
-  }
-
-  static error<T>(message: string = 'error', data: T = null) {
-    return new Result(message, data, 0);
-  }
-}
-
-export class Pagination {
-  @ApiProperty()
-  total: number;
-  @ApiProperty()
-  page: number;
-  @ApiProperty()
-  size: number;
-}
-
-export class PaginatedResult<T> {
-  @ApiProperty({ type: [Object] })
-  list: Array<T>;
-  @ApiProperty()
-  pagination: Pagination;
-}
+import { ApiExtraModels, ApiOkResponse, getSchemaPath } from '@nestjs/swagger';
+import { PaginatedResult, Result } from '../dto/result.dto';
 
 export const ApiResponse = <
   DataDto extends Type<unknown>,
@@ -59,16 +13,34 @@ export const ApiResponse = <
     ApiExtraModels(wrapperDataDto, dataDto),
     ApiOkResponse({
       schema: {
-        allOf: [
-          { $ref: getSchemaPath(wrapperDataDto) },
-          {
-            properties: {
-              data: {
+        type: 'object',
+        properties: {
+          data: {
+            anyOf: [
+              {
+                type: 'object',
                 $ref: getSchemaPath(dataDto),
+                additionalProperties: false,
               },
-            },
+              {
+                type: 'array',
+                items: {
+                  $ref: getSchemaPath(dataDto),
+                },
+              },
+            ],
           },
-        ],
+          code: {
+            type: 'number',
+          },
+          message: {
+            type: 'string',
+          },
+          timestamp: {
+            type: 'number',
+          },
+        },
+        required: ['data', 'code', 'message', 'timestamp'],
       },
     }),
   );

@@ -11,11 +11,11 @@ import { UsersService } from './users.service';
 import { CreateUserDto, UpdateUserDto } from './user.dto';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { User } from '../../../../entities/admin/user.entity';
+import { Result } from '../../../../common/dto/result.dto';
 import {
   ApiOkResponseData,
   ApiOkResponsePaginated,
-  Result,
-} from '../../../../common/class/result.class';
+} from '../../../../common/decorators/swagger.decorator';
 import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
 import { MenuPermission } from '../menu/menu.decorator';
 

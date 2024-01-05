@@ -5,7 +5,7 @@ import { In, Repository, TreeRepository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
 import _ from 'lodash';
-import { PaginatedResult } from '../../../../common/class/result.class';
+import { PaginatedResult } from '../../../../common/dto/result.dto';
 import { CreateRoleDto, UpdateRoleDto } from './role.dto';
 import { MenuService } from '../menu/menu.service';
 import { Menu } from '../../../../entities/admin/menu.entity';

@@ -17,10 +17,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Menu } from '../../../../entities/admin/menu.entity';
-import {
-  ApiOkResponseData,
-  Result,
-} from '../../../../common/class/result.class';
+import { Result } from '../../../../common/dto/result.dto';
+import { ApiOkResponseData } from '../../../../common/decorators/swagger.decorator';
 import { MenuPermission } from './menu.decorator';
 import { DeleteDto } from '../../../../common/dto/delete.dto';
 

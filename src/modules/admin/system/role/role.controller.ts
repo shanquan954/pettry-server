@@ -11,11 +11,11 @@ import { RoleService } from './role.service';
 import { CreateRoleDto, UpdateRoleDto } from './role.dto';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '../../../../entities/admin/role.entity';
+import { Result } from '../../../../common/dto/result.dto';
 import {
   ApiOkResponseData,
   ApiOkResponsePaginated,
-  Result,
-} from '../../../../common/class/result.class';
+} from '../../../../common/decorators/swagger.decorator';
 import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
 import { MenuPermission } from '../menu/menu.decorator';
 

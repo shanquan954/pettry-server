@@ -1,3 +1,0 @@
-export const TRANSFORM_KEEP_KEY_METADATA = Symbol(
-  'TRANSFORM_KEEP_KEY_METADATA',
-);

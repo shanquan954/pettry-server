@@ -7,7 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
 import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
 import _ from 'lodash';
-import { PaginatedResult } from '../../../../common/class/result.class';
+import { PaginatedResult } from '../../../../common/dto/result.dto';
 import { RoleService } from '../role/role.service';
 import { Role } from '../../../../entities/admin/role.entity';
 import {

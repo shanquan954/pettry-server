@@ -1,4 +1,7 @@
 import { SetMetadata } from '@nestjs/common';
-import { TRANSFORM_KEEP_KEY_METADATA } from '../constants/decorators.constants';
+
+export const TRANSFORM_KEEP_KEY_METADATA = Symbol(
+  'TRANSFORM_KEEP_KEY_METADATA',
+);
 
 export const Keep = () => SetMetadata(TRANSFORM_KEEP_KEY_METADATA, true);
