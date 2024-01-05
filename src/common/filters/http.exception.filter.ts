@@ -5,7 +5,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import { Result } from '../dto/result.dto';
+import { Result } from '../dto/result.res.dto';
 import * as process from 'process';
 import { LoggerService } from '../../shared/logger/logger.service';
 

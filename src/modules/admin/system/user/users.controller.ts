@@ -11,12 +11,12 @@ import { UsersService } from './users.service';
 import { CreateUserDto, UpdateUserDto } from './user.dto';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { User } from '../../../../entities/admin/user.entity';
-import { Result } from '../../../../common/dto/result.dto';
+import { Result } from '../../../../common/dto/result.res.dto';
 import {
   ApiOkResponseData,
   ApiOkResponsePaginated,
 } from '../../../../common/decorators/swagger.decorator';
-import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
+import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import { MenuPermission } from '../menu/menu.decorator';
 
 @ApiTags('用户模块')
@@ -28,7 +28,7 @@ export class UsersController {
   @ApiOperation({ summary: '获取用户列表' })
   @ApiOkResponsePaginated(User)
   @MenuPermission('system:user:list', '列表')
-  findAll(@Body() pageOptionsDto: PageOptionsDto) {
+  findAll(@Body() pageOptionsDto: PageOptionsReqDto) {
     return this.usersService.findAll(pageOptionsDto);
   }
 

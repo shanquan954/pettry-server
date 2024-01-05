@@ -3,9 +3,9 @@ import { Role } from '../../../../entities/admin/role.entity';
 import { plainToClass } from 'class-transformer';
 import { In, Repository, TreeRepository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
+import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import _ from 'lodash';
-import { PaginatedResult } from '../../../../common/dto/result.dto';
+import { PaginatedResult } from '../../../../common/dto/result.res.dto';
 import { CreateRoleDto, UpdateRoleDto } from './role.dto';
 import { MenuService } from '../menu/menu.service';
 import { Menu } from '../../../../entities/admin/menu.entity';
@@ -80,7 +80,7 @@ export class RoleService {
    * @param pageOptionsDto
    */
   async findAll(
-    pageOptionsDto: PageOptionsDto,
+    pageOptionsDto: PageOptionsReqDto,
   ): Promise<PaginatedResult<Role>> {
     const result = await this.roleRepository.find({
       skip: (pageOptionsDto.page - 1) * pageOptionsDto.limit,

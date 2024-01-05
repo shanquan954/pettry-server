@@ -1,4 +1,9 @@
-import { HttpException, Injectable, OnModuleInit } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  Injectable,
+  OnModuleInit,
+} from '@nestjs/common';
 import { Menu } from '../../../../entities/admin/menu.entity';
 import { plainToClass } from 'class-transformer';
 import { DataSource, In, TreeRepository } from 'typeorm';
@@ -8,7 +13,7 @@ import { CreateMenuDto, UpdateMenuDto } from './menu.dto';
 import { DiscoveryService } from '@golevelup/nestjs-discovery';
 import { MENU_PERMISSION, MenuOptions } from './menu.decorator';
 import { MenuType } from './menu.enum';
-import { DeleteDto } from '../../../../common/dto/delete.dto';
+import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
 
 @Injectable()
 export class MenuService implements OnModuleInit {
@@ -59,19 +64,29 @@ export class MenuService implements OnModuleInit {
    */
   async create(createMenuDto: CreateMenuDto) {
     const menu: Menu = plainToClass(Menu, createMenuDto);
+    if (
+      await this.menuRepository.exist({
+        where: { permission: menu.permission },
+      })
+    ) {
+      throw new BadRequestException('permission已存在');
+    }
     if (createMenuDto.parentId > 0) {
       menu.parent = await this.menuRepository.findOneBy({
         id: createMenuDto.parentId,
       });
     }
-    await this.menuRepository.save(menu);
+    const savedMenu = await this.menuRepository.save(menu);
+    return {
+      id: savedMenu.id,
+    };
   }
 
   /**
    * 删除菜单
    * @param deleteDto
    */
-  async delete(deleteDto: DeleteDto) {
+  async delete(deleteDto: DeleteReqDto) {
     const menus = await this.menuRepository.findBy({ id: In(deleteDto.ids) });
     let affected_total = 0;
     await this.dataSource.transaction(async (manager) => {

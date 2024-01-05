@@ -17,10 +17,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Menu } from '../../../../entities/admin/menu.entity';
-import { Result } from '../../../../common/dto/result.dto';
-import { ApiOkResponseData } from '../../../../common/decorators/swagger.decorator';
+import { Result } from '../../../../common/dto/result.res.dto';
+import {
+  ApiCreateDataResponse,
+  ApiOkResponseData,
+} from '../../../../common/decorators/swagger.decorator';
 import { MenuPermission } from './menu.decorator';
-import { DeleteDto } from '../../../../common/dto/delete.dto';
+import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
+import { CreateResDto } from '../../../../common/dto/create.res.dto';
 
 @ApiTags('菜单模块')
 @Controller('menu')
@@ -46,7 +50,7 @@ export class MenuController {
 
   @Post()
   @ApiOperation({ summary: '创建菜单' })
-  @ApiOkResponseData(Menu)
+  @ApiCreateDataResponse(CreateResDto)
   @MenuPermission('system:menu:create', '创建')
   create(@Body() createMenuDto: CreateMenuDto) {
     return this.menuService.create(createMenuDto);
@@ -64,7 +68,7 @@ export class MenuController {
   @ApiOperation({ summary: '删除菜单' })
   @ApiOkResponseData(Number)
   @MenuPermission('system:menu:delete', '删除')
-  async delete(@Body() deleteDto: DeleteDto) {
+  async delete(@Body() deleteDto: DeleteReqDto) {
     return { affected: await this.menuService.delete(deleteDto) };
   }
 }

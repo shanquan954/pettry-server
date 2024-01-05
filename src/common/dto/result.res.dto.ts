@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 export class Result<T> {
-  @ApiProperty({ default: null })
+  @ApiProperty({ default: null, nullable: true })
   data: T;
   @ApiProperty()
   code: number;

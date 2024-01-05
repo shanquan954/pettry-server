@@ -21,7 +21,6 @@ export class Menu extends BaseEntity {
   @ApiProperty()
   id: number;
   @ApiProperty()
-  @ApiProperty()
   @Column()
   name: string;
   @ApiProperty()
@@ -35,10 +34,10 @@ export class Menu extends BaseEntity {
   @Column({ type: 'enum', enum: MenuType, comment: '0: 目录 1: 菜单 2: 操作' })
   type: number;
   @ApiProperty()
-  @Column({ nullable: true })
+  @Column({ nullable: true, default: '' })
   icon: string;
   @ApiProperty()
-  @Column({ nullable: true })
+  @Column({ nullable: true, default: '' })
   path: string;
   @ApiProperty()
   @Column({ type: 'boolean', default: true, comment: '是否显示' })

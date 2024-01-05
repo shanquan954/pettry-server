@@ -1,6 +1,12 @@
 import { applyDecorators, Type } from '@nestjs/common';
-import { ApiExtraModels, ApiOkResponse, getSchemaPath } from '@nestjs/swagger';
-import { PaginatedResult, Result } from '../dto/result.dto';
+import {
+  ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiExtraModels,
+  ApiOkResponse,
+  getSchemaPath,
+} from '@nestjs/swagger';
+import { PaginatedResult, Result } from '../dto/result.res.dto';
 
 export const ApiResponse = <
   DataDto extends Type<unknown>,
@@ -12,6 +18,7 @@ export const ApiResponse = <
   applyDecorators(
     ApiExtraModels(wrapperDataDto, dataDto),
     ApiOkResponse({
+      status: '2XX',
       schema: {
         type: 'object',
         properties: {
@@ -93,4 +100,86 @@ export const ApiOkResponsePaginated = <DataDto extends Type<unknown>>(
     dataDto,
     Result<PaginatedResult<DataDto>>,
     PaginatedResult<DataDto>,
+  );
+
+export const ApiOkDataResponse = <DataDto extends Type<unknown>>(
+  dataDto: DataDto,
+) =>
+  applyDecorators(
+    ApiOkResponse({
+      schema: {
+        type: 'object',
+        properties: {
+          data: {
+            anyOf: [
+              {
+                type: 'object',
+                $ref: getSchemaPath(dataDto),
+                additionalProperties: false,
+                nullable: true,
+              },
+              {
+                type: 'array',
+                nullable: true,
+                items: {
+                  $ref: getSchemaPath(dataDto),
+                },
+              },
+            ],
+          },
+          code: {
+            type: 'number',
+          },
+          message: {
+            type: 'string',
+          },
+          timestamp: {
+            type: 'number',
+          },
+        },
+        required: ['data', 'code', 'message', 'timestamp'],
+      },
+    }),
+    ApiBadRequestResponse({ type: Result }),
+  );
+
+export const ApiCreateDataResponse = <DataDto extends Type<unknown>>(
+  dataDto: DataDto,
+) =>
+  applyDecorators(
+    ApiCreatedResponse({
+      schema: {
+        type: 'object',
+        properties: {
+          data: {
+            anyOf: [
+              {
+                type: 'object',
+                $ref: getSchemaPath(dataDto),
+                additionalProperties: false,
+                nullable: true,
+              },
+              {
+                type: 'array',
+                nullable: true,
+                items: {
+                  $ref: getSchemaPath(dataDto),
+                },
+              },
+            ],
+          },
+          code: {
+            type: 'number',
+          },
+          message: {
+            type: 'string',
+          },
+          timestamp: {
+            type: 'number',
+          },
+        },
+        required: ['data', 'code', 'message', 'timestamp'],
+      },
+    }),
+    ApiBadRequestResponse({ type: Result }),
   );

@@ -5,7 +5,7 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { map, Observable } from 'rxjs';
-import { Result } from '../dto/result.dto';
+import { Result } from '../dto/result.res.dto';
 import { Reflector } from '@nestjs/core';
 import { TRANSFORM_KEEP_KEY_METADATA } from '../decorators/keep.decorator';
 import { LoggerService } from '../../shared/logger/logger.service';

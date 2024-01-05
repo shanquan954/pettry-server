@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, Min } from 'class-validator';
 
-export class PageOptionsDto {
+export class PageOptionsReqDto {
   @ApiProperty({
     description: '当前页包含数量',
     required: false,

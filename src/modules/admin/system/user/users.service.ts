@@ -5,9 +5,9 @@ import { plainToClass } from 'class-transformer';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
-import { PageOptionsDto } from '../../../../common/dto/page-options.dto';
+import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import _ from 'lodash';
-import { PaginatedResult } from '../../../../common/dto/result.dto';
+import { PaginatedResult } from '../../../../common/dto/result.res.dto';
 import { RoleService } from '../role/role.service';
 import { Role } from '../../../../entities/admin/role.entity';
 import {
@@ -106,7 +106,7 @@ export class UsersService {
    * @param pageOptionsDto
    */
   async findAll(
-    pageOptionsDto: PageOptionsDto,
+    pageOptionsDto: PageOptionsReqDto,
   ): Promise<PaginatedResult<User>> {
     const result = await this.userRepository.find({
       select: this.selectFields,
