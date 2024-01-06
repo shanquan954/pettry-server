@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { IsNotEmpty } from 'class-validator';
 
 class RoleDto {
@@ -14,4 +14,4 @@ class RoleDto {
 
 export class CreateRoleDto extends RoleDto {}
 
-export class UpdateRoleDto extends RoleDto {}
+export class UpdateRoleDto extends PartialType(RoleDto) {}

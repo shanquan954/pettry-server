@@ -5,7 +5,6 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { Menu } from '../../../../entities/admin/menu.entity';
-import { plainToClass } from 'class-transformer';
 import { DataSource, In, TreeRepository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import _ from 'lodash';
@@ -63,7 +62,7 @@ export class MenuService implements OnModuleInit {
    * @param createMenuDto
    */
   async create(createMenuDto: CreateMenuDto) {
-    const menu: Menu = plainToClass(Menu, createMenuDto);
+    const menu: Menu = _.assignIn(new Menu(), createMenuDto);
     if (
       await this.menuRepository.exist({
         where: { permission: menu.permission },
@@ -111,7 +110,22 @@ export class MenuService implements OnModuleInit {
    * @param updateMenuDto
    */
   async update(id: number, updateMenuDto: UpdateMenuDto) {
-    await this.menuRepository.update(id, plainToClass(Menu, updateMenuDto));
+    const menu = await this.menuRepository.findOneByOrFail({ id }).catch(() => {
+      throw new HttpException('菜单不存在', 404);
+    });
+    if (updateMenuDto.parentId > 0) {
+      menu.parent = await this.menuRepository
+        .findOneByOrFail({
+          id: updateMenuDto.parentId,
+        })
+        .catch(() => {
+          throw new HttpException('父级菜单不存在', 404);
+        });
+    } else if (updateMenuDto.parentId === 0) {
+      menu.parent = null;
+    }
+    _.assignIn(menu, updateMenuDto);
+    await this.menuRepository.save(menu);
   }
 
   /**

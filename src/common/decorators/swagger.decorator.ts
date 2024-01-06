@@ -3,12 +3,13 @@ import {
   ApiBadRequestResponse,
   ApiCreatedResponse,
   ApiExtraModels,
+  ApiNotFoundResponse,
   ApiOkResponse,
   getSchemaPath,
 } from '@nestjs/swagger';
 import { PaginatedResult, Result } from '../dto/result.res.dto';
 
-export const ApiResponse = <
+export const ApiDataResponse = <
   DataDto extends Type<unknown>,
   WrapperDataDto extends Type<unknown>,
 >(
@@ -18,7 +19,6 @@ export const ApiResponse = <
   applyDecorators(
     ApiExtraModels(wrapperDataDto, dataDto),
     ApiOkResponse({
-      status: '2XX',
       schema: {
         type: 'object',
         properties: {
@@ -91,7 +91,7 @@ export const ApiResponsePage = <
 
 export const ApiOkResponseData = <DataDto extends Type<unknown>>(
   dataDto: DataDto,
-) => ApiResponse(dataDto, Result);
+) => ApiDataResponse(dataDto, Result);
 
 export const ApiOkResponsePaginated = <DataDto extends Type<unknown>>(
   dataDto: DataDto,
@@ -103,7 +103,7 @@ export const ApiOkResponsePaginated = <DataDto extends Type<unknown>>(
   );
 
 export const ApiOkDataResponse = <DataDto extends Type<unknown>>(
-  dataDto: DataDto,
+  dataDto?: DataDto,
 ) =>
   applyDecorators(
     ApiOkResponse({
@@ -114,7 +114,7 @@ export const ApiOkDataResponse = <DataDto extends Type<unknown>>(
             anyOf: [
               {
                 type: 'object',
-                $ref: getSchemaPath(dataDto),
+                $ref: dataDto ? getSchemaPath(dataDto) : undefined,
                 additionalProperties: false,
                 nullable: true,
               },
@@ -122,7 +122,7 @@ export const ApiOkDataResponse = <DataDto extends Type<unknown>>(
                 type: 'array',
                 nullable: true,
                 items: {
-                  $ref: getSchemaPath(dataDto),
+                  $ref: dataDto ? getSchemaPath(dataDto) : undefined,
                 },
               },
             ],
@@ -141,6 +141,7 @@ export const ApiOkDataResponse = <DataDto extends Type<unknown>>(
       },
     }),
     ApiBadRequestResponse({ type: Result }),
+    ApiNotFoundResponse({ type: Result }),
   );
 
 export const ApiCreateDataResponse = <DataDto extends Type<unknown>>(
@@ -182,4 +183,5 @@ export const ApiCreateDataResponse = <DataDto extends Type<unknown>>(
       },
     }),
     ApiBadRequestResponse({ type: Result }),
+    ApiNotFoundResponse({ type: Result }),
   );

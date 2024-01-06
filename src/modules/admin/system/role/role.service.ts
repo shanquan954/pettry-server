@@ -1,7 +1,7 @@
-import { HttpException, Injectable } from '@nestjs/common';
+import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
 import { Role } from '../../../../entities/admin/role.entity';
 import { plainToClass } from 'class-transformer';
-import { In, Repository, TreeRepository } from 'typeorm';
+import { DataSource, In, Repository, TreeRepository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import _ from 'lodash';
@@ -9,6 +9,7 @@ import { PaginatedResult } from '../../../../common/dto/result.res.dto';
 import { CreateRoleDto, UpdateRoleDto } from './role.dto';
 import { MenuService } from '../menu/menu.service';
 import { Menu } from '../../../../entities/admin/menu.entity';
+import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
 
 @Injectable()
 export class RoleService {
@@ -17,14 +18,22 @@ export class RoleService {
     @InjectRepository(Menu)
     private readonly menuRepository: TreeRepository<Menu>,
     private readonly menuService: MenuService,
+    private dataSource: DataSource,
   ) {}
+
+  private async validate(role: Role) {
+    if (await this.roleRepository.exist({ where: { label: role.label } })) {
+      throw new BadRequestException('角色标签重复');
+    }
+  }
 
   /**
    * 创建角色
    * @param createRoleDto
    */
   async create(createRoleDto: CreateRoleDto) {
-    const role: Role = plainToClass(Role, createRoleDto);
+    const role: Role = _.assignIn(new Role(), createRoleDto);
+    await this.validate(role);
     if (!_.isEmpty(createRoleDto.menus)) {
       role.menus = await this.menuRepository.findBy({
         id: In(createRoleDto.menus),
@@ -35,11 +44,21 @@ export class RoleService {
 
   /**
    * 删除角色
-   * @param id
+   * @param deleteDto
    */
-  async delete(id: string) {
-    const result = await this.roleRepository.delete(id);
-    return result.affected > 0;
+  async delete(deleteDto: DeleteReqDto) {
+    const roles = await this.roleRepository.findBy({ id: In(deleteDto.ids) });
+    let affected_total = 0;
+    await this.dataSource.transaction(async (manager) => {
+      for (const role of roles) {
+        role.menus = [];
+        role.users = [];
+        await manager.getRepository(Role).save(role);
+        const result = await manager.getRepository(Role).delete(role.id);
+        affected_total += result.affected;
+      }
+    });
+    return affected_total;
   }
 
   /**
@@ -49,6 +68,7 @@ export class RoleService {
    */
   async update(id: number, updateRoleDto: UpdateRoleDto) {
     const role = await this.roleRepository.findOneBy({ id });
+    await this.validate(role);
     if (!_.isEmpty(updateRoleDto.menus)) {
       role.menus = await this.menuRepository.findBy({
         id: In(updateRoleDto.menus),
