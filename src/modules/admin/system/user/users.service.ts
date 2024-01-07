@@ -147,10 +147,14 @@ export class UsersService {
   }
 
   async findUserPermission(id: number) {
-    const user = await this.userRepository.findOne({
-      where: { id },
-      relations: ['roles'],
-    });
+    const user = await this.userRepository
+      .findOneOrFail({
+        where: { id },
+        relations: ['roles'],
+      })
+      .catch(() => {
+        throw new HttpException('用户不存在', 404);
+      });
     const ids = user.roles.map((role) => role.id);
     if (_.isArray(user?.roles) && user.roles.length === 0) {
       return [];
