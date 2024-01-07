@@ -1,7 +1,6 @@
 import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
 import { Role } from '../../../../entities/admin/role.entity';
-import { plainToClass } from 'class-transformer';
-import { DataSource, In, Repository, TreeRepository } from 'typeorm';
+import { DataSource, In, Not, Repository, TreeRepository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import _ from 'lodash';
@@ -22,7 +21,11 @@ export class RoleService {
   ) {}
 
   private async validate(role: Role) {
-    if (await this.roleRepository.exist({ where: { label: role.label } })) {
+    const where = { label: role.label };
+    if (role.id) {
+      Object.assign(where, { id: Not(role.id) });
+    }
+    if (role.label && (await this.roleRepository.exist({ where }))) {
       throw new BadRequestException('角色标签重复');
     }
   }
@@ -34,12 +37,15 @@ export class RoleService {
   async create(createRoleDto: CreateRoleDto) {
     const role: Role = _.assignIn(new Role(), createRoleDto);
     await this.validate(role);
-    if (!_.isEmpty(createRoleDto.menus)) {
+    if (_.isArray(createRoleDto.menus) && createRoleDto.menus.length > 0) {
       role.menus = await this.menuRepository.findBy({
         id: In(createRoleDto.menus),
       });
     }
-    await this.roleRepository.save(role);
+    const savedRole = await this.roleRepository.save(role);
+    return {
+      id: savedRole.id,
+    };
   }
 
   /**
@@ -67,18 +73,17 @@ export class RoleService {
    * @param updateRoleDto
    */
   async update(id: number, updateRoleDto: UpdateRoleDto) {
-    const role = await this.roleRepository.findOneBy({ id });
+    const role = await this.roleRepository.findOneBy({ id }).catch(() => {
+      throw new HttpException('角色不存在', 404);
+    });
     await this.validate(role);
-    if (!_.isEmpty(updateRoleDto.menus)) {
+    _.assignIn(role, updateRoleDto);
+    if (_.isArray(updateRoleDto.menus) && updateRoleDto.menus.length > 0) {
       role.menus = await this.menuRepository.findBy({
         id: In(updateRoleDto.menus),
       });
-    } else {
-      role.menus = [];
     }
-    await this.roleRepository.save(role, {
-      data: plainToClass(Role, updateRoleDto),
-    });
+    await this.roleRepository.save(role);
   }
 
   /**
@@ -86,13 +91,14 @@ export class RoleService {
    * @param id
    */
   async findOne(id: number) {
-    const role = await this.roleRepository.findOne({
-      where: { id },
-    });
-    if (_.isEmpty(role)) {
-      throw new HttpException('角色不存在', 404);
-    }
-    return role;
+    return await this.roleRepository
+      .findOne({
+        where: { id },
+        relations: ['menus'],
+      })
+      .catch(() => {
+        throw new HttpException('角色不存在', 404);
+      });
   }
 
   /**
@@ -114,10 +120,6 @@ export class RoleService {
         size: pageOptionsDto.limit,
       },
     };
-  }
-
-  async findAllByIds(roles: number[]) {
-    return this.roleRepository.findBy({ id: In(roles) });
   }
 
   async findRolesOwnMenus(ids: number[], isSuper: boolean = false) {

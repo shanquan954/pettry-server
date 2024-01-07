@@ -19,6 +19,7 @@ import {
 import { MenuPermission } from './menu.decorator';
 import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
 import { CreateResDto } from '../../../../common/dto/create.res.dto';
+import { DeleteResDto } from '../../../../common/dto/delete.res.dto';
 
 @ApiTags('菜单模块')
 @Controller('menu')
@@ -60,7 +61,7 @@ export class MenuController {
 
   @Delete()
   @ApiOperation({ summary: '删除菜单' })
-  @ApiOkDataResponse(Number)
+  @ApiOkDataResponse(DeleteResDto)
   @MenuPermission('system:menu:delete', '删除')
   async delete(@Body() deleteDto: DeleteReqDto) {
     return { affected: await this.menuService.delete(deleteDto) };

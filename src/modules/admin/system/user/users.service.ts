@@ -1,8 +1,7 @@
 import { HttpException, Injectable } from '@nestjs/common';
 import { CreateUserDto, UpdateUserDto } from './user.dto';
 import { User } from '../../../../entities/admin/user.entity';
-import { plainToClass } from 'class-transformer';
-import { Repository } from 'typeorm';
+import { DataSource, In, Not, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
 import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
@@ -14,6 +13,7 @@ import {
   DEFAULT_ADMIN_PASSWORD,
   SUPER_ADMIN_ROLE_LABEL,
 } from '../../auth/auth.constants';
+import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
 
 @Injectable()
 export class UsersService {
@@ -30,28 +30,64 @@ export class UsersService {
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     @InjectRepository(Role) private readonly roleRepository: Repository<Role>,
     private readonly roleService: RoleService,
+    private dataSource: DataSource,
   ) {}
+
+  private async validate(user: User) {
+    const where = { username: user.username };
+    if (user.id) {
+      Object.assign(where, { id: Not(user.id) });
+    }
+    if (user.username && (await this.userRepository.exist({ where }))) {
+      throw new HttpException('用户名已存在', 400);
+    }
+  }
 
   /**
    * 创建用户
    * @param createUserDto
+   * @param full
    */
-  async create(createUserDto: CreateUserDto) {
-    const user: User = plainToClass(User, createUserDto);
+  async create(createUserDto: CreateUserDto, full: boolean = false) {
+    const user: User = _.assignIn(new User(), createUserDto);
+    await this.validate(user);
     user.password = bcrypt.hashSync(user.password, 10);
-    if (await this.userRepository.findOneBy({ username: user.username })) {
-      throw new HttpException('用户名已存在', 400);
+    if (_.isArray(createUserDto.roles) && createUserDto.roles.length > 0) {
+      user.roles = await this.roleRepository.findBy({
+        id: In(createUserDto.roles),
+      });
     }
-    return await this.userRepository.save(user);
+    const savedUser = await this.userRepository.save(user);
+    if (full) {
+      return savedUser;
+    }
+    return {
+      id: savedUser.id,
+    };
   }
 
   /**
    * 删除用户
-   * @param id
+   * @param deleteDto
    */
-  async delete(id: string) {
-    const result = await this.userRepository.delete(id);
-    return result.affected > 0;
+  async delete(deleteDto: DeleteReqDto) {
+    const users = await this.userRepository.findBy({ id: In(deleteDto.ids) });
+    let affected_total = 0;
+    await this.dataSource.transaction(async (manager) => {
+      for (const user of users) {
+        if (
+          _.isArray(user.roles) &&
+          user.roles.find((role) => role.label === SUPER_ADMIN_ROLE_LABEL)
+        ) {
+          throw new HttpException('超级管理员不能删除', 403);
+        }
+        user.roles = [];
+        await manager.getRepository(User).save(user);
+        const result = await manager.getRepository(User).delete(user.id);
+        affected_total += result.affected;
+      }
+    });
+    return affected_total;
   }
 
   /**
@@ -60,15 +96,17 @@ export class UsersService {
    * @param updateUserDto
    */
   async update(id: number, updateUserDto: UpdateUserDto) {
-    const user = await this.userRepository.findOneBy({ id });
-    if (!_.isEmpty(updateUserDto.roles)) {
-      user.roles = await this.roleService.findAllByIds(updateUserDto.roles);
-    } else {
-      user.roles = [];
-    }
-    await this.userRepository.save(user, {
-      data: plainToClass(User, updateUserDto),
+    const user = await this.userRepository.findOneBy({ id }).catch(() => {
+      throw new HttpException('用户不存在', 404);
     });
+    await this.validate(user);
+    _.assignIn(user, updateUserDto);
+    if (_.isArray(updateUserDto.roles) && updateUserDto.roles.length > 0) {
+      user.roles = await this.roleRepository.findBy({
+        id: In(updateUserDto.roles),
+      });
+    }
+    await this.userRepository.save(user);
   }
 
   /**
@@ -76,29 +114,14 @@ export class UsersService {
    * @param id
    */
   async findOne(id: number) {
-    const user = await this.userRepository.findOne({
-      where: { id },
-      select: this.selectFields,
-    });
-    if (_.isEmpty(user)) {
-      throw new HttpException('用户不存在', 404);
-    }
-    return user;
-  }
-
-  async findOneByUsername(username: string, withPassword: boolean = false) {
-    const selectFields = [...this.selectFields];
-    if (withPassword) {
-      selectFields.push('password');
-    }
-    const user = await this.userRepository.findOne({
-      where: { username },
-      select: selectFields,
-    });
-    if (_.isEmpty(user)) {
-      throw new HttpException('用户不存在', 404);
-    }
-    return user;
+    return await this.userRepository
+      .findOneOrFail({
+        where: { id },
+        select: this.selectFields,
+      })
+      .catch(() => {
+        throw new HttpException('用户不存在', 404);
+      });
   }
 
   /**
@@ -129,9 +152,10 @@ export class UsersService {
       relations: ['roles'],
     });
     const ids = user.roles.map((role) => role.id);
-    if (user.roles.length === 0) {
+    if (_.isArray(user?.roles) && user.roles.length === 0) {
       return [];
     } else if (
+      _.isArray(user?.roles) &&
       user.roles.find((role) => role.label === SUPER_ADMIN_ROLE_LABEL)
     ) {
       return await this.roleService.findRolesOwnMenus(ids, true);
@@ -145,24 +169,30 @@ export class UsersService {
       relations: ['users'],
     });
     if (_.isEmpty(role)) {
-      const user = await this.create({
-        username: 'admin',
-        password: DEFAULT_ADMIN_PASSWORD,
-        nickname: '超级管理员',
-        roles: [],
-      });
+      const user = (await this.create(
+        {
+          username: 'admin',
+          password: DEFAULT_ADMIN_PASSWORD,
+          nickname: '超级管理员',
+          roles: [],
+        },
+        true,
+      )) as User;
       await this.roleRepository.save({
         label: SUPER_ADMIN_ROLE_LABEL,
         name: 'SuperAdmin',
         users: [user],
       } as Role);
     } else if (_.isEmpty(role.users)) {
-      const user = await this.create({
-        username: 'admin',
-        password: DEFAULT_ADMIN_PASSWORD,
-        nickname: '超级管理员',
-        roles: [],
-      });
+      const user = (await this.create(
+        {
+          username: 'admin',
+          password: DEFAULT_ADMIN_PASSWORD,
+          nickname: '超级管理员',
+          roles: [],
+        },
+        true,
+      )) as User;
       role.users = [user];
       await this.roleRepository.save(role);
     }

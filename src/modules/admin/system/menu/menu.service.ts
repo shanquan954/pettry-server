@@ -5,7 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { Menu } from '../../../../entities/admin/menu.entity';
-import { DataSource, In, TreeRepository } from 'typeorm';
+import { DataSource, In, Not, TreeRepository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import _ from 'lodash';
 import { CreateMenuDto, UpdateMenuDto } from './menu.dto';
@@ -57,19 +57,23 @@ export class MenuService implements OnModuleInit {
     }
   }
 
+  private async validate(menu: Menu) {
+    const where = { permission: menu.permission };
+    if (menu.id) {
+      Object.assign(where, { id: Not(menu.id) });
+    }
+    if (menu.permission && (await this.menuRepository.exist({ where }))) {
+      throw new BadRequestException('permission重复');
+    }
+  }
+
   /**
    * 创建菜单
    * @param createMenuDto
    */
   async create(createMenuDto: CreateMenuDto) {
     const menu: Menu = _.assignIn(new Menu(), createMenuDto);
-    if (
-      await this.menuRepository.exist({
-        where: { permission: menu.permission },
-      })
-    ) {
-      throw new BadRequestException('permission已存在');
-    }
+    await this.validate(menu);
     if (createMenuDto.parentId > 0) {
       menu.parent = await this.menuRepository.findOneBy({
         id: createMenuDto.parentId,
@@ -113,6 +117,8 @@ export class MenuService implements OnModuleInit {
     const menu = await this.menuRepository.findOneByOrFail({ id }).catch(() => {
       throw new HttpException('菜单不存在', 404);
     });
+    await this.validate(menu);
+    _.assignIn(menu, updateMenuDto);
     if (updateMenuDto.parentId > 0) {
       menu.parent = await this.menuRepository
         .findOneByOrFail({
@@ -124,7 +130,6 @@ export class MenuService implements OnModuleInit {
     } else if (updateMenuDto.parentId === 0) {
       menu.parent = null;
     }
-    _.assignIn(menu, updateMenuDto);
     await this.menuRepository.save(menu);
   }
 
