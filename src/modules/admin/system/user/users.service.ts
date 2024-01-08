@@ -33,6 +33,43 @@ export class UsersService {
     private dataSource: DataSource,
   ) {}
 
+  /**
+   * 分页查询用户
+   * @param pageOptionsDto
+   */
+  async findAll(
+    pageOptionsDto: PageOptionsReqDto,
+  ): Promise<PaginatedResult<User>> {
+    const result = await this.userRepository.find({
+      select: this.selectFields,
+      skip: (pageOptionsDto.page - 1) * pageOptionsDto.limit,
+      take: pageOptionsDto.limit,
+    });
+    return {
+      list: result,
+      pagination: {
+        total: await this.userRepository.count(),
+        page: pageOptionsDto.page,
+        size: pageOptionsDto.limit,
+      },
+    };
+  }
+
+  /**
+   * 查询用户
+   * @param id
+   */
+  async findOne(id: number) {
+    return await this.userRepository
+      .findOneOrFail({
+        where: { id },
+        select: this.selectFields,
+      })
+      .catch(() => {
+        throw new HttpException('用户不存在', 404);
+      });
+  }
+
   private async validate(user: User) {
     const where = { username: user.username };
     if (user.id) {
@@ -67,6 +104,25 @@ export class UsersService {
   }
 
   /**
+   * 更新用户
+   * @param id
+   * @param updateUserDto
+   */
+  async update(id: number, updateUserDto: UpdateUserDto) {
+    const user = await this.userRepository.findOneBy({ id }).catch(() => {
+      throw new HttpException('用户不存在', 404);
+    });
+    await this.validate(user);
+    _.assignIn(user, updateUserDto);
+    if (_.isArray(updateUserDto.roles) && updateUserDto.roles.length > 0) {
+      user.roles = await this.roleRepository.findBy({
+        id: In(updateUserDto.roles),
+      });
+    }
+    await this.userRepository.save(user);
+  }
+
+  /**
    * 删除用户
    * @param deleteDto
    */
@@ -88,62 +144,6 @@ export class UsersService {
       }
     });
     return affected_total;
-  }
-
-  /**
-   * 更新用户
-   * @param id
-   * @param updateUserDto
-   */
-  async update(id: number, updateUserDto: UpdateUserDto) {
-    const user = await this.userRepository.findOneBy({ id }).catch(() => {
-      throw new HttpException('用户不存在', 404);
-    });
-    await this.validate(user);
-    _.assignIn(user, updateUserDto);
-    if (_.isArray(updateUserDto.roles) && updateUserDto.roles.length > 0) {
-      user.roles = await this.roleRepository.findBy({
-        id: In(updateUserDto.roles),
-      });
-    }
-    await this.userRepository.save(user);
-  }
-
-  /**
-   * 查询用户
-   * @param id
-   */
-  async findOne(id: number) {
-    return await this.userRepository
-      .findOneOrFail({
-        where: { id },
-        select: this.selectFields,
-      })
-      .catch(() => {
-        throw new HttpException('用户不存在', 404);
-      });
-  }
-
-  /**
-   * 分页查询用户
-   * @param pageOptionsDto
-   */
-  async findAll(
-    pageOptionsDto: PageOptionsReqDto,
-  ): Promise<PaginatedResult<User>> {
-    const result = await this.userRepository.find({
-      select: this.selectFields,
-      skip: (pageOptionsDto.page - 1) * pageOptionsDto.limit,
-      take: pageOptionsDto.limit,
-    });
-    return {
-      list: result,
-      pagination: {
-        total: await this.userRepository.count(),
-        page: pageOptionsDto.page,
-        size: pageOptionsDto.limit,
-      },
-    };
   }
 
   async findUserPermission(id: number) {

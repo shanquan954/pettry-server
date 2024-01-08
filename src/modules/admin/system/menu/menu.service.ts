@@ -57,6 +57,32 @@ export class MenuService implements OnModuleInit {
     }
   }
 
+  /**
+   * 获取树形菜单
+   * @param pid
+   */
+  async tree(pid: number = 0) {
+    if (pid > 0) {
+      return this.menuRepository.findDescendantsTree(await this.findOne(pid));
+    } else {
+      return this.menuRepository.findTrees();
+    }
+  }
+
+  /**
+   * 查询菜单
+   * @param id
+   */
+  async findOne(id: number) {
+    return await this.menuRepository
+      .findOneOrFail({
+        where: { id },
+      })
+      .catch(() => {
+        throw new HttpException('菜单不存在', 404);
+      });
+  }
+
   private async validate(menu: Menu) {
     const where = { permission: menu.permission };
     if (menu.id) {
@@ -86,29 +112,6 @@ export class MenuService implements OnModuleInit {
   }
 
   /**
-   * 删除菜单
-   * @param deleteDto
-   */
-  async delete(deleteDto: DeleteReqDto) {
-    const menus = await this.menuRepository.findBy({ id: In(deleteDto.ids) });
-    let affected_total = 0;
-    await this.dataSource.transaction(async (manager) => {
-      for (const menu of menus) {
-        if (menu.generated) {
-          throw new HttpException('系统菜单不允许删除', 403);
-        }
-        menu.roles = [];
-        menu.parent = null;
-        menu.children = [];
-        await manager.getRepository(Menu).save(menu);
-        const result = await manager.getRepository(Menu).delete(menu.id);
-        affected_total += result.affected;
-      }
-    });
-    return affected_total;
-  }
-
-  /**
    * 更新菜单
    * @param id
    * @param updateMenuDto
@@ -134,29 +137,26 @@ export class MenuService implements OnModuleInit {
   }
 
   /**
-   * 查询菜单
-   * @param id
+   * 删除菜单
+   * @param deleteDto
    */
-  async findOne(id: number) {
-    return await this.menuRepository
-      .findOneOrFail({
-        where: { id },
-      })
-      .catch(() => {
-        throw new HttpException('菜单不存在', 404);
-      });
-  }
-
-  /**
-   * 获取树形菜单
-   * @param pid
-   */
-  async tree(pid: number = 0) {
-    if (pid > 0) {
-      return this.menuRepository.findDescendantsTree(await this.findOne(pid));
-    } else {
-      return this.menuRepository.findTrees();
-    }
+  async delete(deleteDto: DeleteReqDto) {
+    const menus = await this.menuRepository.findBy({ id: In(deleteDto.ids) });
+    let affected_total = 0;
+    await this.dataSource.transaction(async (manager) => {
+      for (const menu of menus) {
+        if (menu.generated) {
+          throw new HttpException('系统菜单不允许删除', 403);
+        }
+        menu.roles = [];
+        menu.parent = null;
+        menu.children = [];
+        await manager.getRepository(Menu).save(menu);
+        const result = await manager.getRepository(Menu).delete(menu.id);
+        affected_total += result.affected;
+      }
+    });
+    return affected_total;
   }
 
   /**

@@ -20,6 +20,42 @@ export class RoleService {
     private dataSource: DataSource,
   ) {}
 
+  /**
+   * 分页查询角色
+   * @param pageOptionsDto
+   */
+  async findAll(
+    pageOptionsDto: PageOptionsReqDto,
+  ): Promise<PaginatedResult<Role>> {
+    const result = await this.roleRepository.find({
+      skip: (pageOptionsDto.page - 1) * pageOptionsDto.limit,
+      take: pageOptionsDto.limit,
+    });
+    return {
+      list: result,
+      pagination: {
+        total: await this.roleRepository.count(),
+        page: pageOptionsDto.page,
+        size: pageOptionsDto.limit,
+      },
+    };
+  }
+
+  /**
+   * 查询角色
+   * @param id
+   */
+  async findOne(id: number) {
+    return await this.roleRepository
+      .findOne({
+        where: { id },
+        relations: ['menus'],
+      })
+      .catch(() => {
+        throw new HttpException('角色不存在', 404);
+      });
+  }
+
   private async validate(role: Role) {
     const where = { label: role.label };
     if (role.id) {
@@ -49,25 +85,6 @@ export class RoleService {
   }
 
   /**
-   * 删除角色
-   * @param deleteDto
-   */
-  async delete(deleteDto: DeleteReqDto) {
-    const roles = await this.roleRepository.findBy({ id: In(deleteDto.ids) });
-    let affected_total = 0;
-    await this.dataSource.transaction(async (manager) => {
-      for (const role of roles) {
-        role.menus = [];
-        role.users = [];
-        await manager.getRepository(Role).save(role);
-        const result = await manager.getRepository(Role).delete(role.id);
-        affected_total += result.affected;
-      }
-    });
-    return affected_total;
-  }
-
-  /**
    * 更新角色
    * @param id
    * @param updateRoleDto
@@ -87,39 +104,22 @@ export class RoleService {
   }
 
   /**
-   * 查询角色
-   * @param id
+   * 删除角色
+   * @param deleteDto
    */
-  async findOne(id: number) {
-    return await this.roleRepository
-      .findOne({
-        where: { id },
-        relations: ['menus'],
-      })
-      .catch(() => {
-        throw new HttpException('角色不存在', 404);
-      });
-  }
-
-  /**
-   * 分页查询角色
-   * @param pageOptionsDto
-   */
-  async findAll(
-    pageOptionsDto: PageOptionsReqDto,
-  ): Promise<PaginatedResult<Role>> {
-    const result = await this.roleRepository.find({
-      skip: (pageOptionsDto.page - 1) * pageOptionsDto.limit,
-      take: pageOptionsDto.limit,
+  async delete(deleteDto: DeleteReqDto) {
+    const roles = await this.roleRepository.findBy({ id: In(deleteDto.ids) });
+    let affected_total = 0;
+    await this.dataSource.transaction(async (manager) => {
+      for (const role of roles) {
+        role.menus = [];
+        role.users = [];
+        await manager.getRepository(Role).save(role);
+        const result = await manager.getRepository(Role).delete(role.id);
+        affected_total += result.affected;
+      }
     });
-    return {
-      list: result,
-      pagination: {
-        total: await this.roleRepository.count(),
-        page: pageOptionsDto.page,
-        size: pageOptionsDto.limit,
-      },
-    };
+    return affected_total;
   }
 
   async findRolesOwnMenus(ids: number[], isSuper: boolean = false) {
