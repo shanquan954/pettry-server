@@ -1,4 +1,4 @@
-import { Logger, LoggerOptions } from 'typeorm';
+import { Logger, LoggerOptions, LogLevel } from 'typeorm';
 import winston from 'winston';
 import { Inject, Injectable } from '@nestjs/common';
 import WinstonDailyRotateFile from 'winston-daily-rotate-file';
@@ -26,57 +26,19 @@ export class TypeormLoggerService implements Logger {
     @Inject(MODULE_OPTIONS_TOKEN)
     private readonly options: LoggerOptions,
   ) {
-    const transportConfig: WinstonDailyRotateFile.DailyRotateFileTransportOptions =
-      {
-        filename: '%DATE%.log',
-        datePattern: 'YYYY-MM-DD',
-        zippedArchive: true,
-        maxSize: '20m',
-        maxFiles: '14d',
-        format: winston.format.json(),
-      };
-
-    const onlyWarn = winston.format((info) => {
-      return info.level === 'warn' ? info : false;
-    });
-
-    const slowTransport = new WinstonDailyRotateFile(
-      Object.assign(transportConfig, {
-        level: 'warn',
-        dirname: 'logs/sql-slow',
-        format: winston.format.combine(onlyWarn()),
-      }),
-    );
-
-    const errorTransport = new WinstonDailyRotateFile(
-      Object.assign(transportConfig, {
-        dirname: 'logs/sql-error',
-        level: 'error',
-      }),
-    );
-
     this.logger = winston.createLogger({
       format: winston.format.combine(
         winston.format.ms(),
         winston.format.timestamp({ format: 'YYYY/MM/DD HH:mm:ss' }),
         winston.format.json(),
       ),
-      transports: [slowTransport, errorTransport],
-    });
-
-    const customFormat = winston.format.printf((info) => {
-      return `${this.color(info.level, '[Nest]')} ${process.pid} - ${
-        info.timestamp
-      } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
-        TypeormLoggerService.name,
-      )}]  ${clc.cyanBright(info.message)} ${clc.yellow(info.ms)} `;
+      transports: [...this.getFileTransports()],
     });
 
     if (process.env.NODE_ENV === 'development') {
       this.logger.add(
         new winston.transports.Console({
-          level: 'verbose',
-          format: winston.format.combine(customFormat),
+          format: winston.format.combine(this.loggerFormat),
         }),
       );
     }
@@ -86,16 +48,8 @@ export class TypeormLoggerService implements Logger {
    * Logs query and parameters used in it.
    */
   logQuery(query: string, parameters?: any[]) {
-    if (
-      this.options === 'all' ||
-      this.options === true ||
-      (Array.isArray(this.options) && this.options.indexOf('query') !== -1)
-    ) {
-      const sql =
-        query +
-        (parameters?.length
-          ? ' -- PARAMETERS: ' + this.stringifyParams(parameters)
-          : '');
+    if (this.logCondition('query')) {
+      const sql = this.genSqlString(query, parameters);
       this.logger.verbose('[QUERY]: ' + sql);
     }
   }
@@ -104,16 +58,8 @@ export class TypeormLoggerService implements Logger {
    * Logs query that is failed.
    */
   logQueryError(error: string | Error, query: string, parameters?: any[]) {
-    if (
-      this.options === 'all' ||
-      this.options === true ||
-      (Array.isArray(this.options) && this.options.indexOf('error') !== -1)
-    ) {
-      const sql =
-        query +
-        (parameters?.length
-          ? ' -- PARAMETERS: ' + this.stringifyParams(parameters)
-          : '');
+    if (this.logCondition('error')) {
+      const sql = this.genSqlString(query, parameters);
       this.logger.error([`[FAILED QUERY]: ${sql}`, `[QUERY ERROR]: ${error}`]);
     }
   }
@@ -122,11 +68,7 @@ export class TypeormLoggerService implements Logger {
    * Logs query that is slow.
    */
   logQuerySlow(time: number, query: string, parameters?: any[]) {
-    const sql =
-      query +
-      (parameters?.length
-        ? ' -- PARAMETERS: ' + this.stringifyParams(parameters)
-        : '');
+    const sql = this.genSqlString(query, parameters);
     this.logger.warn(`[SLOW QUERY: ${time} ms]: ` + sql);
   }
 
@@ -134,10 +76,7 @@ export class TypeormLoggerService implements Logger {
    * Logs events from the schema build process.
    */
   logSchemaBuild(message: string) {
-    if (
-      this.options === 'all' ||
-      (Array.isArray(this.options) && this.options.indexOf('schema') !== -1)
-    ) {
+    if (this.logCondition('schema')) {
       this.logger.verbose(message);
     }
   }
@@ -156,32 +95,83 @@ export class TypeormLoggerService implements Logger {
   log(level: 'log' | 'info' | 'warn', message: any) {
     switch (level) {
       case 'log':
-        if (
-          this.options === 'all' ||
-          (Array.isArray(this.options) && this.options.indexOf('log') !== -1)
-        )
-          this.logger.verbose('[LOG]: ' + message);
+        if (this.logCondition('log')) this.logger.verbose('[LOG]: ' + message);
         break;
       case 'info':
-        if (
-          this.options === 'all' ||
-          (Array.isArray(this.options) && this.options.indexOf('info') !== -1)
-        )
-          this.logger.info('[INFO]: ' + message);
+        if (this.logCondition('info')) this.logger.info('[INFO]: ' + message);
         break;
       case 'warn':
-        if (
-          this.options === 'all' ||
-          (Array.isArray(this.options) && this.options.indexOf('warn') !== -1)
-        )
-          this.logger.warn('[WARN]: ' + message);
+        if (this.logCondition('warn')) this.logger.warn('[WARN]: ' + message);
         break;
     }
   }
 
   /**
-   * Converts parameters to a string.
-   * Sometimes parameters can have circular objects and therefor we are handle this case too.
+   * 获取日志格式函数
+   * @private
+   */
+  private loggerFormat = winston.format.printf((info) => {
+    return `${this.color(info.level, '[Nest]')} ${process.pid} - ${
+      info.timestamp
+    } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
+      TypeormLoggerService.name,
+    )}]  ${clc.cyanBright(info.message)} ${clc.yellow(info.ms)} `;
+  });
+
+  /**
+   * 获取文件传输配置
+   * @private
+   */
+  private getFileTransports() {
+    const transportConfig: WinstonDailyRotateFile.DailyRotateFileTransportOptions =
+      {
+        filename: '%DATE%.log',
+        datePattern: 'YYYY-MM-DD',
+        zippedArchive: true,
+        maxSize: '20m',
+        maxFiles: '14d',
+        format: winston.format.json(),
+      };
+
+    const onlyWarn = winston.format((info) => {
+      return info.level === 'warn' ? info : false;
+    });
+
+    const slowTransport = new WinstonDailyRotateFile(
+      Object.assign(transportConfig, {
+        dirname: 'logs/sql-slow',
+        level: 'warn',
+        format: winston.format.combine(onlyWarn()),
+      }),
+    );
+
+    const errorTransport = new WinstonDailyRotateFile(
+      Object.assign(transportConfig, {
+        dirname: 'logs/sql-error',
+        level: 'error',
+      }),
+    );
+
+    return [slowTransport, errorTransport];
+  }
+
+  /**
+   * 判断是否需要打印日志
+   * @param level
+   * @private
+   */
+  private logCondition(level: LogLevel) {
+    return (
+      this.options === 'all' ||
+      this.options === true ||
+      (Array.isArray(this.options) && this.options.indexOf(level) !== -1)
+    );
+  }
+
+  /**
+   * 将参数转换为字符串
+   * @param parameters
+   * @protected
    */
   protected stringifyParams(parameters: any[]) {
     try {
@@ -190,5 +180,20 @@ export class TypeormLoggerService implements Logger {
       // most probably circular objects in parameters
       return parameters;
     }
+  }
+
+  /**
+   * 根据参数生成sql语句
+   * @param query
+   * @param parameters
+   * @private
+   */
+  private genSqlString(query: string, parameters?: any[]) {
+    return (
+      query +
+      (parameters?.length
+        ? ' -- PARAMETERS: ' + this.stringifyParams(parameters)
+        : '')
+    );
   }
 }

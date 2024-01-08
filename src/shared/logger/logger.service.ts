@@ -22,18 +22,51 @@ export class LoggerService implements NestLoggerService {
   }
 
   constructor() {
-    const customFormat = winston.format.printf((info) => {
-      const context = info[SPLAT][0];
-      return `${this.color(info.level, '[Nest]')} ${process.pid} - ${
-        info.timestamp
-      } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
-        context,
-      )}]  ${this.color(info.level, info.message)} ${clc.yellow(info.ms)} `;
+    winston.addColors(this.colors);
+
+    this.logger = winston.createLogger({
+      level: process.env.NODE_ENV === 'production' ? 'error' : 'info',
+      levels: winston.config.npm.levels,
+      format: winston.format.combine(
+        winston.format.timestamp({ format: 'YYYY/MM/DD HH:mm:ss' }),
+        winston.format.ms(),
+      ),
+      transports: [...this.getFileTransports()],
     });
 
+    if (process.env.NODE_ENV === 'development') {
+      this.logger.add(
+        new winston.transports.Console({
+          format: winston.format.combine(this.loggerFormat),
+        }),
+      );
+    }
+  }
+
+  log(message: any, context?: string, ...optionalParams: any[]) {
+    this.logger.log('info', message, context, ...optionalParams);
+  }
+
+  error(message: any, context?: string, ...optionalParams: any[]) {
+    this.logger.error(message, context, ...optionalParams);
+  }
+
+  warn(message: any, context?: string, ...optionalParams: any[]) {
+    this.logger.warn(message, context, ...optionalParams);
+  }
+
+  debug?(message: any, context?: string, ...optionalParams: any[]) {
+    this.logger.debug(message, context, ...optionalParams);
+  }
+
+  verbose?(message: any, context?: string, ...optionalParams: any[]) {
+    this.logger.verbose(message, context, ...optionalParams);
+  }
+
+  private getFileTransports() {
     const transportConfig: WinstonDailyRotateFile.DailyRotateFileTransportOptions =
       {
-        filename: 'logs/%DATE%.log',
+        filename: '%DATE%.log',
         datePattern: 'YYYY-MM-DD',
         zippedArchive: true,
         maxSize: '20m',
@@ -54,46 +87,15 @@ export class LoggerService implements NestLoggerService {
       }),
     );
 
-    winston.addColors(this.colors);
-
-    this.logger = winston.createLogger({
-      level: process.env.NODE_ENV === 'production' ? 'error' : 'info',
-      levels: {
-        error: 1,
-        warn: 2,
-        info: 3,
-        debug: 4,
-        verbose: 5,
-      },
-      format: winston.format.combine(
-        winston.format.timestamp({ format: 'YYYY/MM/DD HH:mm:ss' }),
-        winston.format.ms(),
-      ),
-      transports: [combineTransport, errorTransport],
-    });
-
-    if (process.env.NODE_ENV === 'development') {
-      this.logger.add(
-        new winston.transports.Console({
-          format: winston.format.combine(customFormat),
-        }),
-      );
-    }
+    return [combineTransport, errorTransport];
   }
 
-  log(message: any, ...optionalParams: any[]) {
-    this.logger.log('info', message, ...optionalParams);
-  }
-  error(message: any, ...optionalParams: any[]) {
-    this.logger.error(message, ...optionalParams);
-  }
-  warn(message: any, ...optionalParams: any[]) {
-    this.logger.warn(message, ...optionalParams);
-  }
-  debug?(message: any, ...optionalParams: any[]) {
-    this.logger.debug(message, ...optionalParams);
-  }
-  verbose?(message: any, ...optionalParams: any[]) {
-    this.logger.verbose(message, ...optionalParams);
-  }
+  private loggerFormat = winston.format.printf((info) => {
+    const context = info[SPLAT][0];
+    return `${this.color(info.level, '[Nest]')} ${process.pid} - ${
+      info.timestamp
+    } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
+      context,
+    )}]  ${this.color(info.level, info.message)} ${clc.yellow(info.ms)} `;
+  });
 }

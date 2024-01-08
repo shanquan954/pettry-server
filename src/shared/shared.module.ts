@@ -7,7 +7,7 @@ import { DiscoveryModule } from '@golevelup/nestjs-discovery';
 @Global()
 @Module({
   imports: [
-    LoggerModule.register(true),
+    LoggerModule.register(['warn']),
     RedisModule.register({}),
     DiscoveryModule,
     JwtModule.register({
