@@ -12,12 +12,12 @@ export class MenuDto {
   @ApiProperty({ required: false, default: 0, description: '父级菜单ID' })
   @IsInt({ message: '父级菜单必须为数字类型' })
   parentId?: number;
-  @ApiProperty()
+  @ApiProperty({ description: '菜单名称' })
   @IsNotEmpty({ message: '菜单名称不能为空' })
   @IsString({ message: '菜单名称必须为字符类型' })
   @MinLength(2, { message: '菜单名称长度不能小于2' })
   name: string;
-  @ApiProperty()
+  @ApiProperty({ description: '权限标识' })
   @IsNotEmpty({ message: '权限标识不能为空' })
   @IsString({ message: '权限标识必须为字符类型' })
   @MinLength(2, { message: '权限标识长度不能小于2' })
@@ -32,7 +32,7 @@ export class MenuDto {
   type: number;
   @ApiProperty({ required: false, description: '图标' })
   icon?: string;
-  @ApiProperty({ description: '路由地址' })
+  @ApiProperty({ description: '菜单路径' })
   path: string;
   @ApiProperty({ required: false, default: true, description: '是否显示' })
   display: boolean;

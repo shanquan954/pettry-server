@@ -3,9 +3,9 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export abstract class BaseEntity {
   @CreateDateColumn({ name: 'create_time' })
-  @ApiProperty()
+  @ApiProperty({ description: '创建时间' })
   createTime: Date;
   @UpdateDateColumn({ name: 'update_time' })
-  @ApiProperty()
+  @ApiProperty({ description: '更新时间' })
   updateTime: Date;
 }

@@ -2,10 +2,10 @@ import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { IsArray, IsInt, IsNotEmpty } from 'class-validator';
 
 class RoleDto {
-  @ApiProperty()
+  @ApiProperty({ description: '角色名称' })
   @IsNotEmpty({ message: '角色名称不能为空' })
   name: string;
-  @ApiProperty()
+  @ApiProperty({ description: '角色标签' })
   @IsNotEmpty({ message: '角色标签不能为空' })
   label: string;
   @ApiProperty({ type: [Number], description: '菜单权限' })

@@ -15,12 +15,12 @@ import { Menu } from './menu.entity';
 @Unique(['label'])
 export class Role extends BaseEntity {
   @PrimaryGeneratedColumn()
-  @ApiProperty()
+  @ApiProperty({ description: '角色ID' })
   id: number;
-  @ApiProperty()
+  @ApiProperty({ description: '角色名称' })
   @Column()
   name: string;
-  @ApiProperty()
+  @ApiProperty({ description: '角色标签' })
   @Column()
   label: string;
 

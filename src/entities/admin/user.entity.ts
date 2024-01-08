@@ -15,18 +15,18 @@ import { Role } from './role.entity';
 @Unique(['username'])
 export class User extends BaseEntity {
   @PrimaryGeneratedColumn()
-  @ApiProperty()
+  @ApiProperty({ description: '用户ID' })
   id: number;
   @Column()
-  @ApiProperty()
+  @ApiProperty({ description: '用户名' })
   username: string;
   @Column()
   password: string;
   @Column()
-  @ApiProperty()
+  @ApiProperty({ description: '昵称' })
   nickname: string;
   @Column()
-  @ApiProperty()
+  @ApiProperty({ description: '头像' })
   avatar: string;
 
   @ManyToMany(() => Role, (role) => role.users)

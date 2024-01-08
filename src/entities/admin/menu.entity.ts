@@ -18,12 +18,12 @@ import { Role } from './role.entity';
 @Tree('closure-table')
 export class Menu extends BaseEntity {
   @PrimaryGeneratedColumn()
-  @ApiProperty()
+  @ApiProperty({ description: '菜单ID' })
   id: number;
-  @ApiProperty()
+  @ApiProperty({ description: '父级菜单ID' })
   @Column()
   name: string;
-  @ApiProperty()
+  @ApiProperty({ description: '权限标识' })
   @Column()
   permission: string;
   @ApiProperty({
@@ -33,22 +33,22 @@ export class Menu extends BaseEntity {
   })
   @Column({ type: 'enum', enum: MenuType, comment: '0: 目录 1: 菜单 2: 操作' })
   type: number;
-  @ApiProperty()
+  @ApiProperty({ required: false, description: '图标' })
   @Column({ nullable: true, default: '' })
   icon: string;
-  @ApiProperty()
+  @ApiProperty({ description: '菜单路径' })
   @Column({ nullable: true, default: '' })
   path: string;
-  @ApiProperty()
+  @ApiProperty({ required: false, default: true, description: '是否显示' })
   @Column({ type: 'boolean', default: true, comment: '是否显示' })
   display: boolean;
-  @ApiProperty()
+  @ApiProperty({ required: false, default: 'id', description: '排序' })
   @Column({ default: 0, comment: '排序' })
   order: number;
-  @ApiProperty()
+  @ApiProperty({ required: false, default: false, description: '是否隐藏菜单' })
   @Column({ default: false, comment: '是否隐藏菜单' })
   hideMenu?: boolean;
-  @ApiProperty()
+  @ApiProperty({ required: false, default: false, description: '是否系统生成' })
   @Column({ default: false, comment: '是否系统生成' })
   generated: boolean;
 
