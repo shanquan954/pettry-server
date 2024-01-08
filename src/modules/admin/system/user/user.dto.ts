@@ -1,4 +1,4 @@
-import { IsArray, IsNotEmpty, IsString, Matches } from 'class-validator';
+import { IsNotEmpty, IsString, Matches } from 'class-validator';
 import { ApiProperty, PickType } from '@nestjs/swagger';
 
 export class CreateUserDto {
@@ -21,7 +21,6 @@ export class CreateUserDto {
   @ApiProperty({ description: '昵称' })
   nickname: string;
   @ApiProperty({ type: [Number], description: '角色' })
-  @IsArray()
   roles: number[];
 }
 
