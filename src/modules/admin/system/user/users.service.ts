@@ -14,6 +14,7 @@ import {
   SUPER_ADMIN_ROLE_LABEL,
 } from '../../auth/auth.constants';
 import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
+import { CreateResDto } from '../../../../common/dto/create.res.dto';
 
 @Injectable()
 export class UsersService {
@@ -85,7 +86,15 @@ export class UsersService {
    * @param createUserDto
    * @param full
    */
-  async create(createUserDto: CreateUserDto, full: boolean = false) {
+  async create(createUserDto: CreateUserDto, full: boolean): Promise<User>;
+  async create(
+    createUserDto: CreateUserDto,
+    full?: false,
+  ): Promise<CreateResDto>;
+  async create(
+    createUserDto: CreateUserDto,
+    full: boolean = false,
+  ): Promise<CreateResDto> {
     const user: User = _.assignIn(new User(), createUserDto);
     await this.validate(user);
     user.password = bcrypt.hashSync(user.password, 10);
@@ -173,7 +182,7 @@ export class UsersService {
       relations: ['users'],
     });
     if (_.isEmpty(role)) {
-      const user = (await this.create(
+      const user = await this.create(
         {
           username: 'admin',
           password: DEFAULT_ADMIN_PASSWORD,
@@ -181,14 +190,14 @@ export class UsersService {
           roles: [],
         },
         true,
-      )) as User;
+      );
       await this.roleRepository.save({
         label: SUPER_ADMIN_ROLE_LABEL,
         name: 'SuperAdmin',
         users: [user],
       } as Role);
     } else if (_.isEmpty(role.users)) {
-      const user = (await this.create(
+      const user = await this.create(
         {
           username: 'admin',
           password: DEFAULT_ADMIN_PASSWORD,
@@ -196,7 +205,7 @@ export class UsersService {
           roles: [],
         },
         true,
-      )) as User;
+      );
       role.users = [user];
       await this.roleRepository.save(role);
     }
