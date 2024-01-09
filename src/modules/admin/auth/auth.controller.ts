@@ -3,7 +3,7 @@ import { LoginDto, LoginResDto } from './auth.dto';
 import { AuthService } from './auth.service';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from './auth.decorator';
-import { ApiOkDataResponse } from '../../../common/decorators/swagger.decorator';
+import { ApiCreateDataResponse } from '../../../common/decorators/swagger.decorator';
 
 @ApiTags('认证模块')
 @Controller('auth')
@@ -12,7 +12,7 @@ export class AuthController {
 
   @ApiOperation({ summary: '登录' })
   @Post('login')
-  @ApiOkDataResponse(LoginResDto)
+  @ApiCreateDataResponse(LoginResDto)
   @Public()
   login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);

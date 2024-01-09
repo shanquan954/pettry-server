@@ -4,6 +4,7 @@ import {
   ApiCreatedResponse,
   ApiExtraModels,
   ApiForbiddenResponse,
+  ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiUnauthorizedResponse,
@@ -86,6 +87,7 @@ export const ApiOkDataResponse = <DataDto extends Type<unknown>>(
           },
           code: {
             type: 'number',
+            example: 1,
           },
           message: {
             type: 'string',
@@ -97,10 +99,11 @@ export const ApiOkDataResponse = <DataDto extends Type<unknown>>(
         required: ['data', 'code', 'message', 'timestamp'],
       },
     }),
-    ApiBadRequestResponse({ type: Result }),
-    ApiNotFoundResponse({ type: Result }),
-    ApiForbiddenResponse({ type: Result }),
-    ApiUnauthorizedResponse({ type: Result }),
+    ApiBadRequestResponse({ type: Result, description: '请求参数错误' }),
+    ApiNotFoundResponse({ type: Result, description: '资源不存在' }),
+    ApiForbiddenResponse({ type: Result, description: '没有权限' }),
+    ApiUnauthorizedResponse({ type: Result, description: '未登录' }),
+    ApiInternalServerErrorResponse({ type: Result, description: '服务器错误' }),
   );
 
 export const ApiCreateDataResponse = <DataDto extends Type<unknown>>(
@@ -131,6 +134,7 @@ export const ApiCreateDataResponse = <DataDto extends Type<unknown>>(
           },
           code: {
             type: 'number',
+            example: 1,
           },
           message: {
             type: 'string',
@@ -142,8 +146,9 @@ export const ApiCreateDataResponse = <DataDto extends Type<unknown>>(
         required: ['data', 'code', 'message', 'timestamp'],
       },
     }),
-    ApiBadRequestResponse({ type: Result }),
-    ApiNotFoundResponse({ type: Result }),
-    ApiForbiddenResponse({ type: Result }),
-    ApiUnauthorizedResponse({ type: Result }),
+    ApiBadRequestResponse({ type: Result, description: '请求参数错误' }),
+    ApiNotFoundResponse({ type: Result, description: '资源不存在' }),
+    ApiForbiddenResponse({ type: Result, description: '没有权限' }),
+    ApiUnauthorizedResponse({ type: Result, description: '未登录' }),
+    ApiInternalServerErrorResponse({ type: Result, description: '服务器错误' }),
   );
