@@ -10,23 +10,28 @@ import { HttpInterceptor } from './common/interceptors/http.interceptor';
 import { TypeormLoggerService } from './shared/logger/typeorm-logger.service';
 import { Role } from './entities/admin/role.entity';
 import { Menu } from './entities/admin/menu.entity';
+import process from 'process';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: [`.env.${process.env.NODE_ENV}`, '.env'],
+      envFilePath: [
+        `.env.${process.env.NODE_ENV}.local`,
+        `.env.${process.env.NODE_ENV}`,
+        '.env',
+      ],
     }),
     TypeOrmModule.forRootAsync({
       inject: [TypeormLoggerService],
       imports: [SharedModule],
       useFactory: (typeormLoggerService: TypeormLoggerService) => ({
         type: 'mysql',
-        host: 'localhost',
-        port: 3306,
-        username: 'root',
-        password: '123456',
-        database: 'nest-starter',
+        host: process.env.DATABASE_HOST,
+        port: Number.parseInt(process.env.DATABASE_PORT, 10) || 3306,
+        username: process.env.MYSQL_USERNAME,
+        password: process.env.MYSQL_PASSWORD,
+        database: process.env.MYSQL_DATABASE,
         entities: [User, Role, Menu],
         synchronize: true,
         logger: typeormLoggerService,

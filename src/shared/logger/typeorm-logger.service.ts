@@ -27,6 +27,7 @@ export class TypeormLoggerService implements Logger {
     private readonly options: LoggerOptions,
   ) {
     this.logger = winston.createLogger({
+      level: process.env.LOG_LEVEL || 'info',
       format: winston.format.combine(
         winston.format.ms(),
         winston.format.timestamp({ format: 'YYYY/MM/DD HH:mm:ss' }),

@@ -25,7 +25,7 @@ export class LoggerService implements NestLoggerService {
     winston.addColors(this.colors);
 
     this.logger = winston.createLogger({
-      level: process.env.NODE_ENV === 'production' ? 'error' : 'info',
+      level: process.env.LOG_LEVEL || 'info',
       levels: winston.config.npm.levels,
       format: winston.format.combine(
         winston.format.timestamp({ format: 'YYYY/MM/DD HH:mm:ss' }),

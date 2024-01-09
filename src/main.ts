@@ -22,7 +22,7 @@ async function bootstrap() {
   if (process.env.NODE_ENV === 'development') {
     // swagger
     const documentConfig = new DocumentBuilder()
-      .setTitle('nest_demo')
+      .setTitle(process.env.APP_NAME)
       .addBearerAuth()
       .build();
     const document = SwaggerModule.createDocument(app, documentConfig);
