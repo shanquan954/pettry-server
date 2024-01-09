@@ -12,6 +12,7 @@ import { UsersService } from '../system/user/users.service';
 import { RedisService } from '../../../shared/redis/redis.service';
 import { USER_PASSWORD_VERSION_PREFIX } from './auth.constants';
 import { MENU_PERMISSION, MenuOptions } from '../system/menu/menu.decorator';
+import process from 'process';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -47,14 +48,18 @@ export class AuthGuard implements CanActivate {
     try {
       request[REQUEST_USER] = this.jwtService.verify<JwtPayload>(token);
     } catch (e) {
-      throw new UnauthorizedException(e.message);
+      throw new UnauthorizedException(
+        process.env.NODE_ENV === 'development'
+          ? e.message
+          : '登录已过期，请重新登录',
+      );
     }
 
     const passwordVersion = await this.redisService
       .getRedis()
       .get(`${USER_PASSWORD_VERSION_PREFIX}:${request[REQUEST_USER].sub}`);
     if (passwordVersion !== request[REQUEST_USER].version) {
-      throw new UnauthorizedException('登录无效或无权限访问');
+      throw new UnauthorizedException('登录已过期，请重新登录');
     }
 
     const action_permissions = this.reflector.get<MenuOptions>(
