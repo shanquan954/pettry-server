@@ -22,9 +22,11 @@ import { LogLevel } from 'typeorm';
       password: process.env.REDIS_PASSWORD,
     }),
     DiscoveryModule,
-    JwtModule.register({
-      secret: process.env.JWT_SECRET,
-      signOptions: { expiresIn: process.env.JWT_SECRET },
+    JwtModule.registerAsync({
+      useFactory: () => ({
+        secret: process.env.JWT_SECRET,
+        signOptions: { expiresIn: process.env.JWT_EXPIRES },
+      }),
     }),
   ],
   exports: [LoggerModule, RedisModule, JwtModule],
