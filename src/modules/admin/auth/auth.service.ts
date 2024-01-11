@@ -50,4 +50,9 @@ export class AuthService implements OnModuleInit {
       accessToken,
     };
   }
+
+  async logout(user: JwtPayload) {
+    const redis = this.redisService.getRedis();
+    await redis.del(USER_PASSWORD_VERSION_PREFIX + ':' + user.sub);
+  }
 }
