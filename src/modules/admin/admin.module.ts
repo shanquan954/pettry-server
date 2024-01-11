@@ -3,9 +3,10 @@ import { SystemModule } from './system/system.module';
 import { AuthModule } from './auth/auth.module';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './auth/auth.guard';
+import { AccountModule } from './account/account.module';
 
 @Module({
-  imports: [SystemModule, AuthModule],
+  imports: [SystemModule, AuthModule, AccountModule],
   controllers: [],
   providers: [
     {
