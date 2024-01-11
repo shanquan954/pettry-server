@@ -12,10 +12,11 @@ export const NOPERMISSION = Symbol('NoPermission');
 export const NoPermission = () => SetMetadata(NOPERMISSION, true);
 
 export const REQUEST_USER = Symbol('REQUEST_USER');
-export const CurrentUser = createParamDecorator(
-  (attribute: keyof JwtPayload, ctx: ExecutionContext) => {
-    const request = ctx.switchToHttp().getRequest();
-    const payload = request[REQUEST_USER];
-    return attribute ? payload?.[attribute] : payload;
-  },
-);
+export const CurrentUser = createParamDecorator<
+  keyof JwtPayload,
+  ExecutionContext,
+  JwtPayload
+>((attribute: keyof JwtPayload, ctx: ExecutionContext) => {
+  const request = ctx.switchToHttp().getRequest();
+  return request[REQUEST_USER];
+});
