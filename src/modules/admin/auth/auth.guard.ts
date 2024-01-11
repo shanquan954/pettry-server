@@ -28,14 +28,6 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
-    const noPermission = this.reflector.get<boolean>(
-      NOPERMISSION,
-      context.getHandler(),
-    );
-    if (noPermission) {
-      return true;
-    }
-
     const request = context.switchToHttp().getRequest();
     const authorization = request.headers['authorization'];
     if (!authorization) {
@@ -60,6 +52,14 @@ export class AuthGuard implements CanActivate {
       .get(`${USER_PASSWORD_VERSION_PREFIX}:${request[REQUEST_USER].sub}`);
     if (passwordVersion !== request[REQUEST_USER].version) {
       throw new UnauthorizedException('登录已过期，请重新登录');
+    }
+
+    const noPermission = this.reflector.get<boolean>(
+      NOPERMISSION,
+      context.getHandler(),
+    );
+    if (noPermission) {
+      return true;
     }
 
     const action_permissions = this.reflector.get<MenuOptions>(
