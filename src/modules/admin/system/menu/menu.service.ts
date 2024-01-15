@@ -63,7 +63,9 @@ export class MenuService implements OnModuleInit {
    */
   async tree(pid: number = 0) {
     if (pid > 0) {
-      return this.menuRepository.findDescendantsTree(await this.findOne(pid));
+      return [
+        await this.menuRepository.findDescendantsTree(await this.findOne(pid)),
+      ];
     } else {
       return this.menuRepository.findTrees();
     }
