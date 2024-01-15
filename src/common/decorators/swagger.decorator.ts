@@ -20,6 +20,114 @@ const commonApiResponses = [
   ApiInternalServerErrorResponse({ type: Result, description: '服务器错误' }),
 ];
 
+function IsBasicType(type: Type<unknown>) {
+  return (
+    type?.name === 'String' ||
+    type?.name === 'Number' ||
+    type?.name === 'Boolean'
+  );
+}
+
+function processArrayDataDto(
+  dataDto: Type<unknown>[],
+  isBasicType: boolean,
+): any {
+  return {
+    type: 'array',
+    items: isBasicType
+      ? { type: dataDto[0]?.name.toLowerCase() }
+      : { $ref: dataDto ? getSchemaPath(dataDto[0]) : undefined },
+    nullable: true,
+  };
+}
+
+function processNonArrayDataDto(
+  dataDto: Type<unknown>,
+  isBasicType: boolean,
+): any {
+  return {
+    type: isBasicType ? dataDto?.name.toLowerCase() : undefined,
+    $ref: isBasicType
+      ? undefined
+      : dataDto
+        ? getSchemaPath(dataDto)
+        : undefined,
+    nullable: true,
+  };
+}
+
+export const ApiOkDataResponse = <
+  DataDto extends Type<unknown> | Type<unknown>[],
+>(
+  dataDto?: DataDto,
+) => {
+  const decorators = [...commonApiResponses];
+  let schema: any = { type: 'object', nullable: true };
+
+  if (dataDto) {
+    const isArray = dataDto instanceof Array;
+    const isBasicType = isArray
+      ? IsBasicType(dataDto[0])
+      : IsBasicType(dataDto);
+
+    schema = isArray
+      ? processArrayDataDto(dataDto, isBasicType)
+      : processNonArrayDataDto(dataDto, isBasicType);
+  }
+
+  return applyDecorators(
+    ApiOkResponse({
+      schema: {
+        type: 'object',
+        properties: {
+          data: schema,
+          code: { type: 'number', example: 1 },
+          message: { type: 'string' },
+          timestamp: { type: 'number' },
+        },
+        required: ['data', 'code', 'message', 'timestamp'],
+      },
+    }),
+    ...decorators,
+  );
+};
+
+export const ApiCreateDataResponse = <DataDto extends Type<unknown>>(
+  dataDto: DataDto,
+) =>
+  applyDecorators(
+    ApiExtraModels(dataDto),
+    ApiCreatedResponse({
+      schema: {
+        type: 'object',
+        properties: {
+          data: {
+            anyOf: [
+              {
+                type: 'object',
+                $ref: getSchemaPath(dataDto),
+                additionalProperties: false,
+                nullable: true,
+              },
+              {
+                type: 'array',
+                nullable: true,
+                items: {
+                  $ref: getSchemaPath(dataDto),
+                },
+              },
+            ],
+          },
+          code: { type: 'number', example: 1 },
+          message: { type: 'string' },
+          timestamp: { type: 'number' },
+        },
+        required: ['data', 'code', 'message', 'timestamp'],
+      },
+    }),
+    ...commonApiResponses,
+  );
+
 export const ApiResponsePage = <
   DataDto extends Type<unknown>,
   WrapperDataDto extends Type<unknown>,
@@ -59,14 +167,6 @@ export const ApiResponsePage = <
     ApiForbiddenResponse({ type: Result }),
   );
 
-function IsBasicType(type: Type<unknown>) {
-  return (
-    type?.name === 'String' ||
-    type?.name === 'Number' ||
-    type?.name === 'Boolean'
-  );
-}
-
 export const ApiOkResponsePaginated = <DataDto extends Type<unknown>>(
   dataDto: DataDto,
 ) =>
@@ -74,111 +174,4 @@ export const ApiOkResponsePaginated = <DataDto extends Type<unknown>>(
     dataDto,
     Result<PaginatedResult<DataDto>>,
     PaginatedResult<DataDto>,
-  );
-
-export const ApiOkDataResponse = <
-  DataDto extends Type<unknown> | Type<unknown>[],
->(
-  dataDto?: DataDto,
-) => {
-  const decorators = [...commonApiResponses];
-  let schema: any = { type: 'object', nullable: true };
-
-  if (dataDto) {
-    const isArray = dataDto instanceof Array;
-    const isBasicType = isArray
-      ? IsBasicType(dataDto[0])
-      : IsBasicType(dataDto);
-
-    schema = isArray
-      ? processArrayDataDto(dataDto, isBasicType)
-      : processNonArrayDataDto(dataDto, isBasicType);
-  }
-
-  return applyDecorators(
-    ApiOkResponse({
-      schema: {
-        type: 'object',
-        properties: {
-          data: schema,
-          code: { type: 'number', example: 1 },
-          message: { type: 'string' },
-          timestamp: { type: 'number' },
-        },
-        required: ['data', 'code', 'message', 'timestamp'],
-      },
-    }),
-    ...decorators,
-  );
-};
-
-function processArrayDataDto(
-  dataDto: Type<unknown>[],
-  isBasicType: boolean,
-): any {
-  return {
-    type: 'array',
-    items: isBasicType
-      ? { type: dataDto[0]?.name.toLowerCase() }
-      : { $ref: dataDto ? getSchemaPath(dataDto[0]) : undefined },
-    nullable: true,
-  };
-}
-
-function processNonArrayDataDto(
-  dataDto: Type<unknown>,
-  isBasicType: boolean,
-): any {
-  return {
-    type: isBasicType ? dataDto?.name.toLowerCase() : undefined,
-    $ref: isBasicType
-      ? undefined
-      : dataDto
-        ? getSchemaPath(dataDto)
-        : undefined,
-    nullable: true,
-  };
-}
-
-export const ApiCreateDataResponse = <DataDto extends Type<unknown>>(
-  dataDto: DataDto,
-) =>
-  applyDecorators(
-    ApiExtraModels(dataDto),
-    ApiCreatedResponse({
-      schema: {
-        type: 'object',
-        properties: {
-          data: {
-            anyOf: [
-              {
-                type: 'object',
-                $ref: getSchemaPath(dataDto),
-                additionalProperties: false,
-                nullable: true,
-              },
-              {
-                type: 'array',
-                nullable: true,
-                items: {
-                  $ref: getSchemaPath(dataDto),
-                },
-              },
-            ],
-          },
-          code: {
-            type: 'number',
-            example: 1,
-          },
-          message: {
-            type: 'string',
-          },
-          timestamp: {
-            type: 'number',
-          },
-        },
-        required: ['data', 'code', 'message', 'timestamp'],
-      },
-    }),
-    ...commonApiResponses,
   );
