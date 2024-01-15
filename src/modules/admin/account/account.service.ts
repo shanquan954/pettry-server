@@ -13,4 +13,8 @@ export class AccountService {
   update(sub: number, updateUserDto: UpdateUserDto) {
     return this.userService.update(sub, updateUserDto);
   }
+
+  permission(sub: number) {
+    return this.userService.findUserPermission(sub);
+  }
 }

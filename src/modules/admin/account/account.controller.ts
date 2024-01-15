@@ -31,4 +31,12 @@ export class AccountController {
   ) {
     return this.accountService.update(payload.sub, updateUserDto);
   }
+
+  @Get('permission')
+  @ApiOperation({ summary: '获取管理员权限' })
+  @ApiOkDataResponse(String)
+  @MenuPermission('system:account:permission', '获取管理员权限')
+  permission(@CurrentUser() payload: JwtPayload) {
+    return this.accountService.permission(payload.sub);
+  }
 }
