@@ -28,7 +28,7 @@ export class MenuController {
 
   @Get('tree')
   @ApiOperation({ summary: '获取树形菜单' })
-  @ApiOkDataResponse(Menu)
+  @ApiOkDataResponse([Menu])
   @MenuPermission('system:menu:tree', '树形菜单')
   @ApiQuery({ name: 'pid', description: '父级ID', required: false, example: 0 })
   tree(@Query('pid') pid: number = 0) {
