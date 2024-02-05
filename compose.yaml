@@ -9,36 +9,21 @@
 # https://github.com/docker/awesome-compose
 version: '3'
 services:
-  server:
-    container_name: nest-starter-server
-    build:
-      context: .
-    env_file:
-      - .env
-      - .env.production
-    ports:
-      - 3000:3000
-    depends_on:
-      - mysql
-      - redis
-    networks:
-      - nest_starter_net
   mysql:
     image: mysql:latest
     container_name: nest-starter-mysql
-    restart: always
     env_file:
       - .env
       - .env.production
     environment:
-      - MYSQL_HOST=${DB_HOST}
-      - MYSQL_PORT=${DB_PORT}
-      - MYSQL_DATABASE=${DB_DATABASE}
-      - MYSQL_USERNAME=${DB_USERNAME}
-      - MYSQL_PASSWORD=${DB_PASSWORD}
-      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD}
+      - MYSQL_HOST=${MYSQL_HOST}
+      - MYSQL_PORT=${MYSQL_PORT}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_USERNAME=${MYSQL_USERNAME}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_ROOT_PASSWORD=123456
     ports:
-      - '${DB_PORT}:3306'
+      - '${MYSQL_PORT}:3306'
     command: mysqld --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci #设置utf8字符集
     volumes:
       - ./__data/mysql/:/var/lib/mysql/
@@ -48,14 +33,30 @@ services:
   redis:
     image: redis:alpine
     container_name: nest-starter-redis
-    restart: always
     env_file:
       - .env
       - .env.production
     ports:
       - '${REDIS_PORT}:6379'
-    command: >
-      --requirepass ${REDIS_PASSWORD}
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    command: [ "redis-server", "--requirepass", "${REDIS_PASSWORD}" ]
+    networks:
+      - nest_starter_net
+  server:
+    container_name: nest-starter-server
+    build:
+      context: .
+    env_file:
+      - .env
+      - .env.production
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mysql
+      - redis
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     networks:
       - nest_starter_net
 networks:

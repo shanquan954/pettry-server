@@ -57,6 +57,10 @@ FROM base AS final
 # Use production node environment by default.
 ENV NODE_ENV production
 
+# 在最终阶段之前创建 logs 目录
+RUN mkdir -p logs/
+RUN chmod -R 777 logs/
+
 # Run the application as a non-root user.
 USER node
 
