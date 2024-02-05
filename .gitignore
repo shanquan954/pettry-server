@@ -37,3 +37,6 @@ lerna-debug.log*
 # local env files
 .env.local
 .env.*.local
+
+# docker data
+__data
