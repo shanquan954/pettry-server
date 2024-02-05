@@ -13,10 +13,8 @@ services:
     image: mysql:latest
     container_name: nest-starter-mysql
     env_file:
-      - path: .env
-        required: true
-      - path: .env.production
-        required: true
+      - .env
+      - .env.production
     ports:
       - ${MYSQL_PORT}:3306
     command: mysqld --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci #设置utf8字符集
@@ -29,10 +27,8 @@ services:
     image: redis:alpine
     container_name: nest-starter-redis
     env_file:
-      - path: .env
-        required: true
-      - path: .env.production
-        required: true
+      - .env
+      - .env.production
     ports:
       - ${REDIS_PORT}:6379
     environment:
@@ -46,10 +42,8 @@ services:
     build:
       context: .
     env_file:
-      - path: .env
-        required: true
-      - path: .env.production
-        required: true
+      - .env
+      - .env.production
     ports:
       - ${APP_PORT}:${APP_PORT}
     depends_on:
