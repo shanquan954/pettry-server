@@ -20,6 +20,8 @@ WORKDIR /usr/src/app
 RUN --mount=type=cache,target=/root/.npm \
     npm install -g pnpm@${PNPM_VERSION}
 
+RUN npm install pm2 -g
+
 ################################################################################
 # Create a stage for installing production dependecies.
 FROM base AS deps
@@ -66,6 +68,7 @@ USER node
 
 # Copy package.json so that package manager commands can be used.
 COPY package.json .
+COPY ecosystem.config.js .
 
 # Copy the production dependencies from the deps stage and also
 # the built application from the build stage into the image.
@@ -77,4 +80,4 @@ COPY --from=build /usr/src/app/dist ./dist
 EXPOSE 3000
 
 # Run the application.
-CMD pnpm start:prod
+CMD ["pm2-runtime", "ecosystem.config.js"]
