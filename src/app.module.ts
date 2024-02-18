@@ -11,6 +11,7 @@ import { TypeormLoggerService } from './shared/logger/typeorm-logger.service';
 import { Role } from './entities/admin/role.entity';
 import { Menu } from './entities/admin/menu.entity';
 import process from 'process';
+import { AppController } from './app.controller';
 
 @Module({
   imports: [
@@ -54,5 +55,6 @@ import process from 'process';
       useClass: ClassSerializerInterceptor,
     },
   ],
+  controllers: [AppController],
 })
 export class AppModule {}
