@@ -127,6 +127,12 @@ export class RoleService {
       return this.menuService.findAllPermission();
     }
     const roles = await this.roleRepository.find({
+      select: {
+        id: true,
+        menus: {
+          permission: true,
+        },
+      },
       where: { id: In(ids) },
       relations: ['menus'],
     });

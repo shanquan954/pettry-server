@@ -158,6 +158,13 @@ export class UsersService {
   async findUserPermission(id: number) {
     const user = await this.userRepository
       .findOneOrFail({
+        select: {
+          id: true,
+          roles: {
+            id: true,
+            label: true,
+          },
+        },
         where: { id },
         relations: ['roles'],
       })

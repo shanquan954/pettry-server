@@ -165,7 +165,13 @@ export class MenuService implements OnModuleInit {
    * 获取所有权限
    */
   async findAllPermission() {
-    const menus = await this.menuRepository.find({ cache: true });
+    const menus = await this.menuRepository.find({
+      cache: {
+        id: 'mysql:cache:menu_permission',
+        milliseconds: 1000 * 60,
+      },
+      select: ['permission'],
+    });
     return menus.map((item) => item.permission);
   }
 

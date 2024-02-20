@@ -35,6 +35,15 @@ import { AppController } from './app.controller';
         database: process.env.MYSQL_DATABASE,
         entities: [User, Role, Menu],
         synchronize: true,
+        cache: {
+          type: 'ioredis',
+          options: {
+            host: process.env.REDIS_HOST || 'localhost',
+            port: Number.parseInt(process.env.REDIS_PORT, 10) || 6379,
+            password: process.env.REDIS_PASSWORD,
+            db: Number.parseInt(process.env.REDIS_DB, 10) || 0,
+          },
+        },
         logger: typeormLoggerService,
       }),
     }),
