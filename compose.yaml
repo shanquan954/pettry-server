@@ -33,6 +33,8 @@ services:
       - ${REDIS_PORT}:6379
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD}
+    volumes:
+      - ./__data/redis/:/data
     command: [ "redis-server", "--requirepass", '${REDIS_PASSWORD}' ]
     networks:
       - nest_starter_net
