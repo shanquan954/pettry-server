@@ -24,7 +24,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       message = exception.message;
     }
     if (status >= 500) {
-      this.logger.error(exception, exception.name);
+      this.logger.error(exception.message, exception.name);
     }
     const response = httpArgumentsHost.getResponse();
     response.status(status).json(Result.error(message));
