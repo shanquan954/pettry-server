@@ -69,6 +69,6 @@ export class AuthGuard implements CanActivate {
     const permissions = await this.userService.findUserPermission(
       request[REQUEST_USER].sub,
     );
-    return permissions.indexOf(action_permissions.permission) !== -1;
+    return permissions.indexOf(action_permissions?.permission) !== -1;
   }
 }
