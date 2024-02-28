@@ -4,7 +4,11 @@ import * as fs from 'fs';
 
 const genPath = path.join(__dirname, '..', 'types', 'env.d.ts');
 
-const targets = ['.env', `.env.${process.env.NODE_ENV || 'development'}`];
+const targets = [
+  '.env',
+  '.env.local',
+  `.env.${process.env.NODE_ENV || 'development'}`,
+];
 
 const envs = targets.reduce((acc, target) => {
   const env = dotenv.parse(fs.readFileSync(path.join(__dirname, '..', target)));
