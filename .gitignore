@@ -40,3 +40,6 @@ lerna-debug.log*
 
 # docker data
 __data
+
+# generated files
+/types/env.d.ts
