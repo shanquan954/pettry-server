@@ -11,10 +11,14 @@ const targets = [
 ];
 
 const envs = targets.reduce((acc, target) => {
-  const env = dotenv.parse(fs.readFileSync(path.join(__dirname, '..', target)));
-  if (env) {
-    acc = { ...acc, ...env };
-  }
+  try {
+    const env = dotenv.parse(
+      fs.readFileSync(path.join(__dirname, '..', target)),
+    );
+    if (env) {
+      acc = { ...acc, ...env };
+    }
+  } catch {}
   return acc;
 }, {});
 
