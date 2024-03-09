@@ -11,7 +11,7 @@ import { LogLevel } from 'typeorm';
   imports: [
     LoggerModule.registerAsync({
       useFactory: () => {
-        const logging = process.env.TYPEORM_LOGGING;
+        const logging = process.env.TYPEORM_LOGGING as string;
         return logging === 'all' ? true : (logging.split('|') as LogLevel[]);
       },
     }),
