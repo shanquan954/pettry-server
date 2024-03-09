@@ -11,6 +11,7 @@ async function bootstrap() {
   });
   const logger = app.get(LoggerService);
   app.useLogger(logger);
+  app.enableCors();
   app.useGlobalPipes(
     new ValidationPipe({
       exceptionFactory: (errors) => {
