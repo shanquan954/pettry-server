@@ -6,6 +6,7 @@ import { ApiOkDataResponse } from '../../../common/decorators/swagger.decorator'
 import { User } from '../../../entities/admin/user.entity';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UpdateUserDto } from '../system/user/user.dto';
+import { ChangePasswordDto } from './account.dto';
 
 @ApiTags('账户模块')
 @Controller('account')
@@ -29,6 +30,21 @@ export class AccountController {
     @CurrentUser() payload: JwtPayload,
   ) {
     return this.accountService.update(payload.sub, updateUserDto);
+  }
+
+  @Patch('change-password')
+  @ApiOperation({ summary: '修改管理员密码' })
+  @ApiOkDataResponse()
+  @NoPermission()
+  changePassword(
+    @Body() changePasswordDto: ChangePasswordDto,
+    @CurrentUser() payload: JwtPayload,
+  ) {
+    return this.accountService.changePassword(
+      payload.sub,
+      changePasswordDto.oldPassword,
+      changePasswordDto.newPassword,
+    );
   }
 
   @Get('permission')

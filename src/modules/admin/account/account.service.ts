@@ -17,4 +17,8 @@ export class AccountService {
   permission(sub: number) {
     return this.userService.findUserPermission(sub);
   }
+
+  changePassword(sub: number, oldPassword: string, newPassword: string) {
+    return this.userService.changePassword(sub, oldPassword, newPassword);
+  }
 }

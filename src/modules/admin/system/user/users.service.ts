@@ -12,9 +12,12 @@ import { Role } from '../../../../entities/admin/role.entity';
 import {
   DEFAULT_ADMIN_PASSWORD,
   SUPER_ADMIN_ROLE_LABEL,
+  USER_PASSWORD_VERSION_PREFIX,
 } from '../../auth/auth.constants';
 import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
 import { CreateResDto } from '../../../../common/dto/create.res.dto';
+import { v4 } from 'uuid';
+import { RedisService } from '../../../../shared/redis/redis.service';
 
 @Injectable()
 export class UsersService {
@@ -31,6 +34,7 @@ export class UsersService {
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     @InjectRepository(Role) private readonly roleRepository: Repository<Role>,
     private readonly roleService: RoleService,
+    private readonly redisService: RedisService,
     private dataSource: DataSource,
   ) {}
 
@@ -216,5 +220,16 @@ export class UsersService {
       role.users = [user];
       await this.roleRepository.save(role);
     }
+  }
+
+  async changePassword(sub: number, oldPassword: string, newPassword: string) {
+    const user = await this.userRepository.findOneByOrFail({ id: sub });
+    if (!bcrypt.compareSync(oldPassword, user.password)) {
+      throw new HttpException('原密码错误', 400);
+    }
+    user.password = bcrypt.hashSync(newPassword, 10);
+    await this.userRepository.save(user);
+    const redis = this.redisService.getRedis();
+    redis.set(USER_PASSWORD_VERSION_PREFIX + ':' + user.id, v4());
   }
 }
