@@ -12,6 +12,12 @@ export class LoginDto {
   password: string;
 }
 
+export class RefreshDto {
+  @ApiProperty()
+  @IsNotEmpty()
+  refresh_token: string;
+}
+
 export class LoginResDto {
   @ApiProperty({ description: 'jwt' })
   accessToken: string;

@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Post } from '@nestjs/common';
-import { LoginDto, LoginResDto } from './auth.dto';
+import { LoginDto, LoginResDto, RefreshDto } from './auth.dto';
 import { AuthService } from './auth.service';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, NoPermission, Public } from './auth.decorator';
@@ -20,6 +20,14 @@ export class AuthController {
   @Public()
   login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
+  }
+
+  @ApiOperation({ summary: '刷新令牌' })
+  @Post('refresh_token')
+  @ApiCreateDataResponse(LoginResDto)
+  @Public()
+  refresh(@Body() refreshDto: RefreshDto) {
+    return this.authService.refresh(refreshDto);
   }
 
   @ApiOperation({ summary: '退出登录' })

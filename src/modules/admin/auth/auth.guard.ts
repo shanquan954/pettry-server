@@ -5,14 +5,14 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { NOPERMISSION, PUBLIC, REQUEST_USER } from './auth.decorator';
 import { JwtService } from '@nestjs/jwt';
-import { JwtPayload } from './auth.interface';
-import { UsersService } from '../system/user/users.service';
-import { RedisService } from '../../../shared/redis/redis.service';
-import { USER_PASSWORD_VERSION_PREFIX } from './auth.constants';
-import { MENU_PERMISSION, MenuOptions } from '../system/menu/menu.decorator';
 import process from 'process';
+import { RedisService } from '../../../shared/redis/redis.service';
+import { MENU_PERMISSION, MenuOptions } from '../system/menu/menu.decorator';
+import { UsersService } from '../system/user/users.service';
+import { USER_PASSWORD_VERSION_PREFIX } from './auth.constants';
+import { NOPERMISSION, PUBLIC, REQUEST_USER } from './auth.decorator';
+import { JwtPayload } from './auth.interface';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -38,7 +38,11 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('登录无效或无权限访问');
     }
     try {
-      request[REQUEST_USER] = this.jwtService.verify<JwtPayload>(token);
+      const payload = this.jwtService.verify<JwtPayload>(token);
+      if (payload.tag !== 'access') {
+        throw new Error('wrong type');
+      }
+      request[REQUEST_USER] = payload;
     } catch (e) {
       throw new UnauthorizedException(
         process.env.NODE_ENV === 'development'
