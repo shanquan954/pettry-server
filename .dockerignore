@@ -31,5 +31,6 @@
 **/__data
 **/build
 **/dist
+*.log
 LICENSE
 README.md
