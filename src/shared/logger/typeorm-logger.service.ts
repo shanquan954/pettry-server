@@ -112,10 +112,11 @@ export class TypeormLoggerService implements Logger {
    * @private
    */
   private readonly loggerFormat = winston.format.printf((info) => {
-    return `${this.color(info.level, '[Nest]')} ${process.pid} - ${info.timestamp as string
-      } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
-        TypeormLoggerService.name,
-      )}]  ${clc.cyanBright(info.message as string)} ${clc.yellow(info.ms as string)} `;
+    return `${this.color(info.level, '[Nest]')} ${process.pid} - ${
+      info.timestamp as string
+    } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
+      TypeormLoggerService.name,
+    )}]  ${clc.cyanBright(info.message as string)} ${clc.yellow(info.ms as string)} `;
   });
 
   /**
@@ -124,14 +125,14 @@ export class TypeormLoggerService implements Logger {
    */
   private getFileTransports() {
     const transportConfig: WinstonDailyRotateFile.DailyRotateFileTransportOptions =
-    {
-      filename: '%DATE%.log',
-      datePattern: 'YYYY-MM-DD',
-      zippedArchive: true,
-      maxSize: '20m',
-      maxFiles: '14d',
-      format: winston.format.json(),
-    };
+      {
+        filename: '%DATE%.log',
+        datePattern: 'YYYY-MM-DD',
+        zippedArchive: true,
+        maxSize: '20m',
+        maxFiles: '14d',
+        format: winston.format.json(),
+      };
 
     const onlyWarn = winston.format((info) => {
       return info.level === 'warn' ? info : false;

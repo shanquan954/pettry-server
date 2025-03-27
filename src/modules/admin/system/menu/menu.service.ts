@@ -20,8 +20,8 @@ export class MenuService implements OnModuleInit {
     @InjectRepository(Menu)
     private readonly menuRepository: TreeRepository<Menu>,
     private readonly discoveryService: DiscoveryService,
-    private dataSource: DataSource,
-  ) { }
+    private readonly dataSource: DataSource,
+  ) {}
 
   async onModuleInit() {
     const permissions_discover =
@@ -90,7 +90,7 @@ export class MenuService implements OnModuleInit {
     if (menu.id) {
       Object.assign(where, { id: Not(menu.id) });
     }
-    if (menu.permission && (await this.menuRepository.exist({ where }))) {
+    if (menu.permission && (await this.menuRepository.exists({ where }))) {
       throw new BadRequestException('permission重复');
     }
   }

@@ -24,7 +24,7 @@ import { MenuService } from './menu.service';
 @ApiTags('菜单模块')
 @Controller('menu')
 export class MenuController {
-  constructor(private readonly menuService: MenuService) { }
+  constructor(private readonly menuService: MenuService) {}
 
   @Get('tree')
   @ApiOperation({ summary: '获取树形菜单' })

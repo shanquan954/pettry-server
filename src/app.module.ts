@@ -62,4 +62,4 @@ import { SharedModule } from './shared/shared.module';
   ],
   controllers: [AppController],
 })
-export class AppModule { }
+export class AppModule {}

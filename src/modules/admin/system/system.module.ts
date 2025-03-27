@@ -16,4 +16,4 @@ import { UsersService } from './user/users.service';
   controllers: [UsersController, RoleController, MenuController],
   exports: [UsersService, RoleService, MenuService, TypeOrmModule],
 })
-export class SystemModule { }
+export class SystemModule {}

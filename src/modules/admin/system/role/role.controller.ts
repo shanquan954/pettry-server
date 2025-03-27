@@ -25,7 +25,7 @@ import { RoleService } from './role.service';
 @ApiTags('角色模块')
 @Controller('role')
 export class RoleController {
-  constructor(private readonly roleService: RoleService) { }
+  constructor(private readonly roleService: RoleService) {}
 
   @Get()
   @ApiOperation({ summary: '获取角色列表' })

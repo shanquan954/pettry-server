@@ -25,7 +25,7 @@ import { UsersService } from './users.service';
 @ApiTags('用户模块')
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) { }
+  constructor(private readonly usersService: UsersService) {}
 
   @Get()
   @ApiOperation({ summary: '获取用户列表' })

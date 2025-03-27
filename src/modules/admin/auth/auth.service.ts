@@ -23,7 +23,7 @@ export class AuthService implements OnModuleInit {
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     private readonly jwtService: JwtService,
     private readonly redisService: RedisService,
-  ) { }
+  ) {}
 
   async onModuleInit() {
     await this.usersService.createSuperRoleIfNotPresent();

@@ -35,8 +35,7 @@ RUN pnpm run build
 ################################################################################
 FROM deps AS final
 
-RUN mkdir -p logs/
-RUN chmod -R 777 logs/
+RUN mkdir -p logs/ && chmod -R 777 logs/
 
 USER node
 

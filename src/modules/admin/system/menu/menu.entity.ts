@@ -13,7 +13,6 @@ import {
 import { Role } from '../role/role.entity';
 import { MenuType } from './menu.enum';
 
-
 @Entity()
 @Unique(['permission'])
 @Tree('closure-table')

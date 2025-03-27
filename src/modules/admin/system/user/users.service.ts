@@ -35,8 +35,8 @@ export class UsersService {
     @InjectRepository(Role) private readonly roleRepository: Repository<Role>,
     private readonly roleService: RoleService,
     private readonly redisService: RedisService,
-    private dataSource: DataSource,
-  ) { }
+    private readonly dataSource: DataSource,
+  ) {}
 
   /**
    * 分页查询用户
@@ -80,7 +80,7 @@ export class UsersService {
     if (user.id) {
       Object.assign(where, { id: Not(user.id) });
     }
-    if (user.username && (await this.userRepository.exist({ where }))) {
+    if (user.username && (await this.userRepository.exists({ where }))) {
       throw new HttpException('用户名已存在', 400);
     }
   }

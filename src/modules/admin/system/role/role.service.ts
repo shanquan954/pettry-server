@@ -17,7 +17,7 @@ export class RoleService {
     @InjectRepository(Menu)
     private readonly menuRepository: TreeRepository<Menu>,
     private readonly menuService: MenuService,
-    private dataSource: DataSource,
+    private readonly dataSource: DataSource,
   ) { }
 
   /**
@@ -61,7 +61,7 @@ export class RoleService {
     if (role.id) {
       Object.assign(where, { id: Not(role.id) });
     }
-    if (role.label && (await this.roleRepository.exist({ where }))) {
+    if (role.label && (await this.roleRepository.exists({ where }))) {
       throw new BadRequestException('角色标签重复');
     }
   }
