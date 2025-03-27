@@ -1,10 +1,10 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { clc } from '@nestjs/common/utils/cli-colors.util';
+import process from 'process';
 import { Logger, LoggerOptions, LogLevel } from 'typeorm';
 import winston from 'winston';
-import { Inject, Injectable } from '@nestjs/common';
 import WinstonDailyRotateFile from 'winston-daily-rotate-file';
 import { MODULE_OPTIONS_TOKEN } from './logger.configure';
-import process from 'process';
-import { clc } from '@nestjs/common/utils/cli-colors.util';
 
 @Injectable()
 export class TypeormLoggerService implements Logger {
@@ -111,12 +111,11 @@ export class TypeormLoggerService implements Logger {
    * 获取日志格式函数
    * @private
    */
-  private loggerFormat = winston.format.printf((info) => {
-    return `${this.color(info.level, '[Nest]')} ${process.pid} - ${
-      info.timestamp
-    } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
-      TypeormLoggerService.name,
-    )}]  ${clc.cyanBright(info.message)} ${clc.yellow(info.ms)} `;
+  private readonly loggerFormat = winston.format.printf((info) => {
+    return `${this.color(info.level, '[Nest]')} ${process.pid} - ${info.timestamp as string
+      } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
+        TypeormLoggerService.name,
+      )}]  ${clc.cyanBright(info.message as string)} ${clc.yellow(info.ms as string)} `;
   });
 
   /**
@@ -125,14 +124,14 @@ export class TypeormLoggerService implements Logger {
    */
   private getFileTransports() {
     const transportConfig: WinstonDailyRotateFile.DailyRotateFileTransportOptions =
-      {
-        filename: '%DATE%.log',
-        datePattern: 'YYYY-MM-DD',
-        zippedArchive: true,
-        maxSize: '20m',
-        maxFiles: '14d',
-        format: winston.format.json(),
-      };
+    {
+      filename: '%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      zippedArchive: true,
+      maxSize: '20m',
+      maxFiles: '14d',
+      format: winston.format.json(),
+    };
 
     const onlyWarn = winston.format((info) => {
       return info.level === 'warn' ? info : false;

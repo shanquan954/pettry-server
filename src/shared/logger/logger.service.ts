@@ -1,9 +1,9 @@
 import { Injectable, LoggerService as NestLoggerService } from '@nestjs/common';
+import { clc } from '@nestjs/common/utils/cli-colors.util';
+import * as process from 'process';
+import { SPLAT } from 'triple-beam';
 import winston from 'winston';
 import WinstonDailyRotateFile from 'winston-daily-rotate-file';
-import * as process from 'process';
-import { clc } from '@nestjs/common/utils/cli-colors.util';
-import { SPLAT } from 'triple-beam';
 
 @Injectable()
 export class LoggerService implements NestLoggerService {
@@ -65,14 +65,14 @@ export class LoggerService implements NestLoggerService {
 
   private getFileTransports() {
     const transportConfig: WinstonDailyRotateFile.DailyRotateFileTransportOptions =
-      {
-        filename: '%DATE%.log',
-        datePattern: 'YYYY-MM-DD',
-        zippedArchive: true,
-        maxSize: '20m',
-        maxFiles: '14d',
-        format: winston.format.json(),
-      };
+    {
+      filename: '%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      zippedArchive: true,
+      maxSize: '20m',
+      maxFiles: '14d',
+      format: winston.format.json(),
+    };
 
     const combineTransport = new WinstonDailyRotateFile(
       Object.assign(transportConfig, {
@@ -90,12 +90,11 @@ export class LoggerService implements NestLoggerService {
     return [combineTransport, errorTransport];
   }
 
-  private loggerFormat = winston.format.printf((info) => {
+  private readonly loggerFormat = winston.format.printf((info) => {
     const context = info[SPLAT][0];
-    return `${this.color(info.level, '[Nest]')} ${process.pid} - ${
-      info.timestamp
-    } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
-      context,
-    )}]  ${this.color(info.level, info.message)} ${clc.yellow(info.ms)} `;
+    return `${this.color(info.level, '[Nest]')} ${process.pid} - ${info.timestamp as string
+      } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
+        context,
+      )}]  ${this.color(info.level, info.message as string)} ${clc.yellow(info.ms as string)} `;
   });
 }
