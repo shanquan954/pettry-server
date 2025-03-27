@@ -1,3 +1,5 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { BaseEntity } from 'src/entities/base.entity';
 import {
   Column,
   Entity,
@@ -8,10 +10,9 @@ import {
   TreeParent,
   Unique,
 } from 'typeorm';
-import { ApiProperty } from '@nestjs/swagger';
-import { MenuType } from '../../modules/admin/system/menu/menu.enum';
-import { BaseEntity } from '../base.entity';
-import { Role } from './role.entity';
+import { Role } from '../role/role.entity';
+import { MenuType } from './menu.enum';
+
 
 @Entity()
 @Unique(['permission'])

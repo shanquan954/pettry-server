@@ -1,17 +1,17 @@
 import { ClassSerializerInterceptor, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { SharedModule } from './shared/shared.module';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { AdminModule } from './modules/admin/admin.module';
-import { User } from './entities/admin/user.entity';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
-import { HttpExceptionFilter } from './common/filters/http.exception.filter';
-import { HttpInterceptor } from './common/interceptors/http.interceptor';
-import { TypeormLoggerService } from './shared/logger/typeorm-logger.service';
-import { Role } from './entities/admin/role.entity';
-import { Menu } from './entities/admin/menu.entity';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import process from 'process';
 import { AppController } from './app.controller';
+import { HttpExceptionFilter } from './common/filters/http.exception.filter';
+import { HttpInterceptor } from './common/interceptors/http.interceptor';
+import { AdminModule } from './modules/admin/admin.module';
+import { Menu } from './modules/admin/system/menu/menu.entity';
+import { Role } from './modules/admin/system/role/role.entity';
+import { User } from './modules/admin/system/user/user.entity';
+import { TypeormLoggerService } from './shared/logger/typeorm-logger.service';
+import { SharedModule } from './shared/shared.module';
 
 @Module({
   imports: [
@@ -62,4 +62,4 @@ import { AppController } from './app.controller';
   ],
   controllers: [AppController],
 })
-export class AppModule {}
+export class AppModule { }

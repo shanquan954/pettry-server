@@ -7,25 +7,25 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { UsersService } from './users.service';
-import { CreateUserDto, UpdateUserDto } from './user.dto';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { User } from '../../../../entities/admin/user.entity';
 import {
   ApiCreateDataResponse,
   ApiOkDataResponse,
   ApiOkResponsePaginated,
 } from '../../../../common/decorators/swagger.decorator';
-import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
-import { MenuPermission } from '../menu/menu.decorator';
+import { CreateResDto } from '../../../../common/dto/create.res.dto';
 import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
 import { DeleteResDto } from '../../../../common/dto/delete.res.dto';
-import { CreateResDto } from '../../../../common/dto/create.res.dto';
+import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
+import { MenuPermission } from '../menu/menu.decorator';
+import { CreateUserDto, UpdateUserDto } from './user.dto';
+import { User } from './user.entity';
+import { UsersService } from './users.service';
 
 @ApiTags('用户模块')
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService) { }
 
   @Get()
   @ApiOperation({ summary: '获取用户列表' })

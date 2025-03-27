@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import {
   BeforeInsert,
   Column,
@@ -7,9 +8,8 @@ import {
   PrimaryGeneratedColumn,
   Unique,
 } from 'typeorm';
-import { BaseEntity } from '../base.entity';
-import { ApiProperty } from '@nestjs/swagger';
-import { Role } from './role.entity';
+import { BaseEntity } from '../../../../entities/base.entity';
+import { Role } from '../role/role.entity';
 
 @Entity()
 @Unique(['username'])

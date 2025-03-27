@@ -9,8 +9,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
 import { v4 } from 'uuid';
-import { User } from '../../../entities/admin/user.entity';
 import { RedisService } from '../../../shared/redis/redis.service';
+import { User } from '../system/user/user.entity';
 import { UsersService } from '../system/user/users.service';
 import { USER_PASSWORD_VERSION_PREFIX } from './auth.constants';
 import { LoginDto, RefreshDto } from './auth.dto';
@@ -23,7 +23,7 @@ export class AuthService implements OnModuleInit {
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     private readonly jwtService: JwtService,
     private readonly redisService: RedisService,
-  ) {}
+  ) { }
 
   async onModuleInit() {
     await this.usersService.createSuperRoleIfNotPresent();

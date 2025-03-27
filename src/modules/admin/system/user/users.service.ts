@@ -1,23 +1,23 @@
 import { HttpException, Injectable } from '@nestjs/common';
-import { CreateUserDto, UpdateUserDto } from './user.dto';
-import { User } from '../../../../entities/admin/user.entity';
-import { DataSource, In, Not, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
-import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import _ from 'lodash';
+import { DataSource, In, Not, Repository } from 'typeorm';
+import { v4 } from 'uuid';
+import { CreateResDto } from '../../../../common/dto/create.res.dto';
+import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
+import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import { PaginatedResult } from '../../../../common/dto/result.res.dto';
-import { RoleService } from '../role/role.service';
-import { Role } from '../../../../entities/admin/role.entity';
+import { RedisService } from '../../../../shared/redis/redis.service';
 import {
   DEFAULT_ADMIN_PASSWORD,
   SUPER_ADMIN_ROLE_LABEL,
   USER_PASSWORD_VERSION_PREFIX,
 } from '../../auth/auth.constants';
-import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
-import { CreateResDto } from '../../../../common/dto/create.res.dto';
-import { v4 } from 'uuid';
-import { RedisService } from '../../../../shared/redis/redis.service';
+import { Role } from '../role/role.entity';
+import { RoleService } from '../role/role.service';
+import { CreateUserDto, UpdateUserDto } from './user.dto';
+import { User } from './user.entity';
 
 @Injectable()
 export class UsersService {
@@ -36,7 +36,7 @@ export class UsersService {
     private readonly roleService: RoleService,
     private readonly redisService: RedisService,
     private dataSource: DataSource,
-  ) {}
+  ) { }
 
   /**
    * 分页查询用户

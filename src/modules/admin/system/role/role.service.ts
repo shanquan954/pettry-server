@@ -1,14 +1,14 @@
 import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
-import { Role } from '../../../../entities/admin/role.entity';
-import { DataSource, In, Not, Repository, TreeRepository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import _ from 'lodash';
-import { PaginatedResult } from '../../../../common/dto/result.res.dto';
-import { CreateRoleDto, UpdateRoleDto } from './role.dto';
-import { MenuService } from '../menu/menu.service';
-import { Menu } from '../../../../entities/admin/menu.entity';
+import { DataSource, In, Not, Repository, TreeRepository } from 'typeorm';
 import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
+import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
+import { PaginatedResult } from '../../../../common/dto/result.res.dto';
+import { Menu } from '../menu/menu.entity';
+import { MenuService } from '../menu/menu.service';
+import { CreateRoleDto, UpdateRoleDto } from './role.dto';
+import { Role } from './role.entity';
 
 @Injectable()
 export class RoleService {
@@ -18,7 +18,7 @@ export class RoleService {
     private readonly menuRepository: TreeRepository<Menu>,
     private readonly menuService: MenuService,
     private dataSource: DataSource,
-  ) {}
+  ) { }
 
   /**
    * 分页查询角色

@@ -7,25 +7,25 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { RoleService } from './role.service';
-import { CreateRoleDto, UpdateRoleDto } from './role.dto';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '../../../../entities/admin/role.entity';
 import {
   ApiCreateDataResponse,
   ApiOkDataResponse,
   ApiOkResponsePaginated,
 } from '../../../../common/decorators/swagger.decorator';
+import { CreateResDto } from '../../../../common/dto/create.res.dto';
+import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
+import { DeleteResDto } from '../../../../common/dto/delete.res.dto';
 import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import { MenuPermission } from '../menu/menu.decorator';
-import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
-import { CreateResDto } from '../../../../common/dto/create.res.dto';
-import { DeleteResDto } from '../../../../common/dto/delete.res.dto';
+import { CreateRoleDto, UpdateRoleDto } from './role.dto';
+import { Role } from './role.entity';
+import { RoleService } from './role.service';
 
 @ApiTags('角色模块')
 @Controller('role')
 export class RoleController {
-  constructor(private readonly roleService: RoleService) {}
+  constructor(private readonly roleService: RoleService) { }
 
   @Get()
   @ApiOperation({ summary: '获取角色列表' })

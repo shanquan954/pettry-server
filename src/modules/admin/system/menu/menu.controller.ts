@@ -8,23 +8,23 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { MenuService } from './menu.service';
-import { CreateMenuDto, UpdateMenuDto } from './menu.dto';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { Menu } from '../../../../entities/admin/menu.entity';
 import {
   ApiCreateDataResponse,
   ApiOkDataResponse,
 } from '../../../../common/decorators/swagger.decorator';
-import { MenuPermission } from './menu.decorator';
-import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
 import { CreateResDto } from '../../../../common/dto/create.res.dto';
+import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
 import { DeleteResDto } from '../../../../common/dto/delete.res.dto';
+import { MenuPermission } from './menu.decorator';
+import { CreateMenuDto, UpdateMenuDto } from './menu.dto';
+import { Menu } from './menu.entity';
+import { MenuService } from './menu.service';
 
 @ApiTags('菜单模块')
 @Controller('menu')
 export class MenuController {
-  constructor(private readonly menuService: MenuService) {}
+  constructor(private readonly menuService: MenuService) { }
 
   @Get('tree')
   @ApiOperation({ summary: '获取树形菜单' })

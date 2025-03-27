@@ -1,18 +1,18 @@
 import { Body, Controller, Delete, Post } from '@nestjs/common';
-import { LoginDto, LoginResDto, RefreshDto } from './auth.dto';
-import { AuthService } from './auth.service';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, NoPermission, Public } from './auth.decorator';
 import {
   ApiCreateDataResponse,
   ApiOkDataResponse,
 } from '../../../common/decorators/swagger.decorator';
+import { CurrentUser, NoPermission, Public } from './auth.decorator';
+import { LoginDto, LoginResDto, RefreshDto } from './auth.dto';
 import { JwtPayload } from './auth.interface';
+import { AuthService } from './auth.service';
 
 @ApiTags('认证模块')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService) { }
 
   @ApiOperation({ summary: '登录' })
   @Post('login')

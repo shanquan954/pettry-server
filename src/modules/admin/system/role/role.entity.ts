@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import {
   Column,
   Entity,
@@ -6,10 +7,9 @@ import {
   PrimaryGeneratedColumn,
   Unique,
 } from 'typeorm';
-import { ApiProperty } from '@nestjs/swagger';
-import { BaseEntity } from '../base.entity';
-import { User } from './user.entity';
-import { Menu } from './menu.entity';
+import { BaseEntity } from '../../../../entities/base.entity';
+import { Menu } from '../menu/menu.entity';
+import { User } from '../user/user.entity';
 
 @Entity()
 @Unique(['label'])

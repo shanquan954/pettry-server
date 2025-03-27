@@ -1,18 +1,18 @@
+import { DiscoveryService } from '@golevelup/nestjs-discovery';
 import {
   BadRequestException,
   HttpException,
   Injectable,
   OnModuleInit,
 } from '@nestjs/common';
-import { Menu } from '../../../../entities/admin/menu.entity';
-import { DataSource, In, Not, TreeRepository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import _ from 'lodash';
-import { CreateMenuDto, UpdateMenuDto } from './menu.dto';
-import { DiscoveryService } from '@golevelup/nestjs-discovery';
-import { MENU_PERMISSION, MenuOptions } from './menu.decorator';
-import { MenuType } from './menu.enum';
+import { DataSource, In, Not, TreeRepository } from 'typeorm';
 import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
+import { MENU_PERMISSION, MenuOptions } from './menu.decorator';
+import { CreateMenuDto, UpdateMenuDto } from './menu.dto';
+import { Menu } from './menu.entity';
+import { MenuType } from './menu.enum';
 
 @Injectable()
 export class MenuService implements OnModuleInit {
@@ -21,7 +21,7 @@ export class MenuService implements OnModuleInit {
     private readonly menuRepository: TreeRepository<Menu>,
     private readonly discoveryService: DiscoveryService,
     private dataSource: DataSource,
-  ) {}
+  ) { }
 
   async onModuleInit() {
     const permissions_discover =

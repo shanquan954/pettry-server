@@ -1,12 +1,12 @@
 import { Body, Controller, Get, Patch } from '@nestjs/common';
-import { AccountService } from './account.service';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkDataResponse } from '../../../common/decorators/swagger.decorator';
 import { CurrentUser, NoPermission } from '../auth/auth.decorator';
 import { JwtPayload } from '../auth/auth.interface';
-import { ApiOkDataResponse } from '../../../common/decorators/swagger.decorator';
-import { User } from '../../../entities/admin/user.entity';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UpdateUserDto } from '../system/user/user.dto';
+import { User } from '../system/user/user.entity';
 import { ChangePasswordDto } from './account.dto';
+import { AccountService } from './account.service';
 
 @ApiTags('账户模块')
 @Controller('account')
