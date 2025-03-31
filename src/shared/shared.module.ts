@@ -1,10 +1,10 @@
-import { Global, Module } from '@nestjs/common';
-import { LoggerModule } from './logger/logger.module';
-import { RedisModule } from './redis/redis.module';
-import { JwtModule } from '@nestjs/jwt';
 import { DiscoveryModule } from '@golevelup/nestjs-discovery';
+import { Global, Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
 import process from 'process';
 import { LogLevel } from 'typeorm';
+import { LoggerModule } from './logger/logger.module';
+import { RedisModule } from './redis/redis.module';
 
 @Global()
 @Module({
@@ -20,6 +20,7 @@ import { LogLevel } from 'typeorm';
       port: parseInt(process.env.REDIS_PORT, 10) || 6379,
       db: parseInt(process.env.REDIS_DB, 10) || 0,
       password: process.env.REDIS_PASSWORD,
+      keyPrefix: process.env.REDIS_PREFIX + ':' || 'nest-starter:',
     }),
     DiscoveryModule,
     JwtModule.registerAsync({
@@ -31,4 +32,4 @@ import { LogLevel } from 'typeorm';
   ],
   exports: [LoggerModule, RedisModule, JwtModule],
 })
-export class SharedModule {}
+export class SharedModule { }

@@ -38,6 +38,7 @@ import { SharedModule } from './shared/shared.module';
             port: Number.parseInt(process.env.REDIS_PORT, 10) || 6379,
             password: process.env.REDIS_PASSWORD,
             db: Number.parseInt(process.env.REDIS_DB, 10) || 0,
+            keyPrefix: process.env.REDIS_PREFIX + ':' || 'nest-starter:',
           },
         },
         logger: typeormLoggerService,
@@ -62,4 +63,4 @@ import { SharedModule } from './shared/shared.module';
   ],
   controllers: [AppController],
 })
-export class AppModule {}
+export class AppModule { }
