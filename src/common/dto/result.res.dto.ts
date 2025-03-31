@@ -18,11 +18,11 @@ export class Result<T> {
   }
 
   static success<T>(message: string = 'success', data: T = null) {
-    return new Result(message, data, 1);
+    return new Result(message, data, 0);
   }
 
   static error<T>(message: string = 'error', data: T = null) {
-    return new Result(message, data, 0);
+    return new Result(message, data, 1);
   }
 }
 
