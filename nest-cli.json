@@ -4,7 +4,8 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
-    "typeCheck": true
+    "typeCheck": true,
+    "builder":"swc"
   },
   "generateOptions": {
     "spec": false,

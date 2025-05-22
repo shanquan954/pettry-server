@@ -1,18 +1,22 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { IsInt, IsNotEmpty } from 'class-validator';
+import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
+import { IsInt, IsOptional } from 'class-validator';
+import { Role } from './role.entity';
 
-class RoleDto {
-  @ApiProperty({ description: '角色名称' })
-  @IsNotEmpty({ message: '角色名称不能为空' })
-  name: string;
-  @ApiProperty({ description: '角色标签' })
-  @IsNotEmpty({ message: '角色标签不能为空' })
-  label: string;
+
+export class CreateRoleDto extends PartialType(OmitType(Role, ['menus', 'users', 'id'])) {
   @ApiProperty({ type: [Number], description: '菜单权限' })
   @IsInt({ each: true, message: '菜单权限数组元素必须为数字类型' })
   menus: number[];
 }
 
-export class CreateRoleDto extends RoleDto {}
+export class RoleListDto extends PartialType(OmitType(Role, ['menus', 'users',])) {
+  @ApiProperty({ type: [Number], description: '菜单权限' })
+  menus: number[];
+}
 
-export class UpdateRoleDto extends PartialType(RoleDto) {}
+export class UpdateRoleDto extends PartialType(OmitType(Role, ['menus', 'users', 'id'])) {
+  @ApiProperty({ type: [Number], description: '菜单权限' })
+  @IsInt({ each: true, message: '菜单权限数组元素必须为数字类型' })
+  @IsOptional()
+  menus: number[];
+}

@@ -2,7 +2,7 @@ import { HttpException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
 import _ from 'lodash';
-import { DataSource, In, Not, Repository } from 'typeorm';
+import { Between, DataSource, In, Like, Not, Repository } from 'typeorm';
 import { v4 } from 'uuid';
 import { CreateResDto } from '../../../../common/dto/create.res.dto';
 import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
@@ -10,10 +10,9 @@ import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import { PaginatedResult } from '../../../../common/dto/result.res.dto';
 import { RedisService } from '../../../../shared/redis/redis.service';
 import {
-  DEFAULT_ADMIN_PASSWORD,
-  SUPER_ADMIN_ROLE_LABEL,
-  USER_PASSWORD_VERSION_PREFIX,
+  USER_PASSWORD_VERSION_PREFIX
 } from '../../auth/auth.constants';
+import { Dept } from '../dept/dept.entity';
 import { Role } from '../role/role.entity';
 import { RoleService } from '../role/role.service';
 import { CreateUserDto, UpdateUserDto } from './user.dto';
@@ -26,17 +25,21 @@ export class UsersService {
     'avatar',
     'username',
     'nickname',
+    'email',
+    'phone',
     'createTime',
     'updateTime',
+    'status',
   ];
 
   constructor(
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     @InjectRepository(Role) private readonly roleRepository: Repository<Role>,
+    @InjectRepository(Role) private readonly deptRepository: Repository<Dept>,
     private readonly roleService: RoleService,
     private readonly redisService: RedisService,
     private readonly dataSource: DataSource,
-  ) {}
+  ) { }
 
   /**
    * 分页查询用户
@@ -44,19 +47,30 @@ export class UsersService {
    */
   async findAll(
     pageOptionsDto: PageOptionsReqDto,
+    query: Record<string, any>,
   ): Promise<PaginatedResult<User>> {
-    const result = await this.userRepository.find({
+    const where: Record<string, any> = {};
+    if (query.username) {
+      where.username = Like(`%${query.username}%`);
+    }
+    if (query.status) {
+      where.status = query.status;
+    }
+    if (query.dept) {
+      where.dept = { id: In(query.dept) };
+    }
+    if (query.startTime && query.endTime) {
+      where.createTime = Between(new Date(query.startTime), new Date(query.endTime));
+    }
+    const items = await this.userRepository.find({
+      where,
       select: this.selectFields,
-      skip: (pageOptionsDto.page - 1) * pageOptionsDto.limit,
-      take: pageOptionsDto.limit,
+      skip: (pageOptionsDto.page - 1) * pageOptionsDto.pageSize,
+      take: pageOptionsDto.pageSize,
     });
     return {
-      list: result,
-      pagination: {
-        total: await this.userRepository.count(),
-        page: pageOptionsDto.page,
-        size: pageOptionsDto.limit,
-      },
+      items,
+      total: await this.roleRepository.count(),
     };
   }
 
@@ -73,6 +87,20 @@ export class UsersService {
       .catch(() => {
         throw new HttpException('用户不存在', 404);
       });
+  }
+
+  /**
+   * 用户名是否存在
+   * @param id
+   * @param username
+   * @returns
+   */
+  async usernameExists(id: number, username: string) {
+    const where = { username };
+    if (id) {
+      Object.assign(where, { id: Not(id) });
+    }
+    return await this.userRepository.exists({ where });
   }
 
   private async validate(user: User) {
@@ -102,9 +130,14 @@ export class UsersService {
     const user: User = _.assignIn(new User(), createUserDto);
     await this.validate(user);
     user.password = bcrypt.hashSync(user.password, 10);
-    if (_.isArray(createUserDto.roles) && createUserDto.roles.length > 0) {
+    if (createUserDto.roles && _.isArray(createUserDto.roles) && createUserDto.roles.length > 0) {
       user.roles = await this.roleRepository.findBy({
         id: In(createUserDto.roles),
+      });
+    }
+    if (createUserDto.dept && _.isArray(createUserDto.dept) && createUserDto.dept.length > 0) {
+      user.dept = await this.deptRepository.findBy({
+        id: In(createUserDto.dept),
       });
     }
     const savedUser = await this.userRepository.save(user);
@@ -127,16 +160,26 @@ export class UsersService {
     });
     await this.validate(user);
     _.assignIn(user, updateUserDto);
-    if (_.isArray(updateUserDto.roles) && updateUserDto.roles.length > 0) {
+    if (updateUserDto.roles && _.isArray(updateUserDto.roles) && updateUserDto.roles.length > 0) {
       user.roles = await this.roleRepository.findBy({
         id: In(updateUserDto.roles),
       });
+    }
+    if (updateUserDto.dept && _.isArray(updateUserDto.dept) && updateUserDto.dept.length > 0) {
+      user.dept = await this.deptRepository.findBy({
+        id: In(updateUserDto.dept),
+      });
+    }
+    if (updateUserDto.password) {
+      user.password = bcrypt.hashSync(updateUserDto.password, 10);
+      const redis = this.redisService.getRedis();
+      redis.set(USER_PASSWORD_VERSION_PREFIX + ':' + user.id, v4());
     }
     await this.userRepository.save(user);
   }
 
   /**
-   * 删除用户
+   * 删除用户 
    * @param deleteDto
    */
   async delete(deleteDto: DeleteReqDto) {
@@ -146,7 +189,7 @@ export class UsersService {
       for (const user of users) {
         if (
           _.isArray(user.roles) &&
-          user.roles.find((role) => role.label === SUPER_ADMIN_ROLE_LABEL)
+          user.roles.find((role) => role.id === 1)
         ) {
           throw new HttpException('超级管理员不能删除', 403);
         }
@@ -159,14 +202,13 @@ export class UsersService {
     return affected_total;
   }
 
-  async findUserPermission(id: number) {
+  async findUserAuthCode(id: number) {
     const user = await this.userRepository
       .findOneOrFail({
         select: {
           id: true,
           roles: {
             id: true,
-            label: true,
           },
         },
         where: { id },
@@ -180,46 +222,19 @@ export class UsersService {
       return [];
     } else if (
       _.isArray(user?.roles) &&
-      user.roles.find((role) => role.label === SUPER_ADMIN_ROLE_LABEL)
+      user.roles.find((role) => role.id === 1)
     ) {
       return await this.roleService.findRolesOwnMenus(ids, true);
     }
     return await this.roleService.findRolesOwnMenus(ids);
   }
 
-  async createSuperRoleIfNotPresent() {
-    const role = await this.roleRepository.findOne({
-      where: { label: SUPER_ADMIN_ROLE_LABEL },
-      relations: ['users'],
-    });
-    if (_.isEmpty(role)) {
-      const user = await this.create(
-        {
-          username: 'admin',
-          password: DEFAULT_ADMIN_PASSWORD,
-          nickname: '超级管理员',
-          roles: [],
-        },
-        true,
-      );
-      await this.roleRepository.save({
-        label: SUPER_ADMIN_ROLE_LABEL,
-        name: 'SuperAdmin',
-        users: [user],
-      } as Role);
-    } else if (_.isEmpty(role.users)) {
-      const user = await this.create(
-        {
-          username: 'admin',
-          password: DEFAULT_ADMIN_PASSWORD,
-          nickname: '超级管理员',
-          roles: [],
-        },
-        true,
-      );
-      role.users = [user];
-      await this.roleRepository.save(role);
+  async verifyPassword(sub: number, password: string) {
+    const user = await this.userRepository.findOneByOrFail({ id: sub });
+    if (!bcrypt.compareSync(password, user.password)) {
+      throw new HttpException('密码错误', 400);
     }
+    return true;
   }
 
   async changePassword(sub: number, oldPassword: string, newPassword: string) {

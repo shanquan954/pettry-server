@@ -4,15 +4,13 @@ import {
   Entity,
   JoinTable,
   ManyToMany,
-  PrimaryGeneratedColumn,
-  Unique,
+  PrimaryGeneratedColumn
 } from 'typeorm';
 import { BaseEntity } from '../../../../entities/base.entity';
 import { Menu } from '../menu/menu.entity';
 import { User } from '../user/user.entity';
 
 @Entity()
-@Unique(['label'])
 export class Role extends BaseEntity {
   @PrimaryGeneratedColumn()
   @ApiProperty({ description: '角色ID' })
@@ -20,9 +18,12 @@ export class Role extends BaseEntity {
   @ApiProperty({ description: '角色名称' })
   @Column()
   name: string;
-  @ApiProperty({ description: '角色标签' })
-  @Column()
-  label: string;
+  @ApiProperty({ description: '角色描述' })
+  @Column({ type: 'text', nullable: true, default: '' })
+  remark?: string;
+  @ApiProperty({ description: '角色状态' })
+  @Column({ default: 1 })
+  status: number;
 
   @ManyToMany(() => User, (users) => users.roles)
   users: User[];

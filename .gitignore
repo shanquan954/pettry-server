@@ -43,3 +43,6 @@ __data
 
 # generated files
 /types/env.d.ts
+
+# upload files
+/upload

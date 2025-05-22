@@ -12,7 +12,7 @@ import { AuthService } from './auth.service';
 @ApiTags('认证模块')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService) { }
 
   @ApiOperation({ summary: '登录' })
   @Post('login')
@@ -32,9 +32,9 @@ export class AuthController {
 
   @ApiOperation({ summary: '退出登录' })
   @Delete('logout')
-  @NoPermission()
-  @ApiOkDataResponse()
-  logout(@CurrentUser() user: JwtPayload) {
-    return this.authService.logout(user);
+  @Public()
+  @ApiOkDataResponse(Boolean)
+  logout() {
+    return true
   }
 }

@@ -21,7 +21,7 @@ export class AuthGuard implements CanActivate {
     private readonly jwtService: JwtService,
     private readonly userService: UsersService,
     private readonly redisService: RedisService,
-  ) {}
+  ) { }
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.get<boolean>(PUBLIC, context.getHandler());
     if (isPublic) {
@@ -31,11 +31,11 @@ export class AuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest();
     const authorization = request.headers['authorization'];
     if (!authorization) {
-      throw new UnauthorizedException('登录无效或无权限访问');
+      throw new UnauthorizedException('登录无效或无权限访问1');
     }
     const [type, token] = authorization.split(' ');
     if (type !== 'Bearer') {
-      throw new UnauthorizedException('登录无效或无权限访问');
+      throw new UnauthorizedException('登录无效或无权限访问2');
     }
     try {
       const payload = this.jwtService.verify<JwtPayload>(token);
@@ -70,9 +70,10 @@ export class AuthGuard implements CanActivate {
       MENU_PERMISSION,
       context.getHandler(),
     );
-    const permissions = await this.userService.findUserPermission(
+    const permissions = await this.userService.findUserAuthCode(
       request[REQUEST_USER].sub,
     );
+    console.log(action_permissions, permissions);
     return permissions.indexOf(action_permissions?.permission) !== -1;
   }
 }

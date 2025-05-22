@@ -1,8 +1,7 @@
 import {
   HttpException,
   Injectable,
-  OnModuleInit,
-  UnauthorizedException,
+  UnauthorizedException
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -17,17 +16,13 @@ import { LoginDto, RefreshDto } from './auth.dto';
 import { JwtPayload } from './auth.interface';
 
 @Injectable()
-export class AuthService implements OnModuleInit {
+export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     private readonly jwtService: JwtService,
     private readonly redisService: RedisService,
-  ) {}
-
-  async onModuleInit() {
-    await this.usersService.createSuperRoleIfNotPresent();
-  }
+  ) { }
 
   generateTokens(user_id: number, version: string) {
     const refreshToken = this.jwtService.sign({
@@ -54,10 +49,10 @@ export class AuthService implements OnModuleInit {
         username: loginDto.username,
       })
       .catch(() => {
-        throw new HttpException('用户不存在', 404);
+        throw new HttpException('用户不存在', 200);
       });
     if (!bcrypt.compareSync(loginDto.password, user.password)) {
-      throw new HttpException('用户名或密码错误', 401);
+      throw new HttpException('用户名或密码错误', 200);
     }
     const redis = this.redisService.getRedis();
     const version_redis = await redis.get(

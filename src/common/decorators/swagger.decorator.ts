@@ -152,7 +152,7 @@ export const ApiResponsePage = <
             properties: {
               data: {
                 properties: {
-                  list: {
+                  items: {
                     type: 'array',
                     items: { $ref: getSchemaPath(dataDto) },
                   },

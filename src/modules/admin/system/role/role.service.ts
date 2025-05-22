@@ -1,13 +1,13 @@
-import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
+import { HttpException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import _ from 'lodash';
-import { DataSource, In, Not, Repository, TreeRepository } from 'typeorm';
+import { Between, DataSource, In, Like, Repository, TreeRepository } from 'typeorm';
 import { DeleteReqDto } from '../../../../common/dto/delete.req.dto';
 import { PageOptionsReqDto } from '../../../../common/dto/page-options.req.dto';
 import { PaginatedResult } from '../../../../common/dto/result.res.dto';
 import { Menu } from '../menu/menu.entity';
 import { MenuService } from '../menu/menu.service';
-import { CreateRoleDto, UpdateRoleDto } from './role.dto';
+import { CreateRoleDto, RoleListDto, UpdateRoleDto } from './role.dto';
 import { Role } from './role.entity';
 
 @Injectable()
@@ -26,18 +26,40 @@ export class RoleService {
    */
   async findAll(
     pageOptionsDto: PageOptionsReqDto,
-  ): Promise<PaginatedResult<Role>> {
-    const result = await this.roleRepository.find({
-      skip: (pageOptionsDto.page - 1) * pageOptionsDto.limit,
-      take: pageOptionsDto.limit,
+    query: Record<string, any>,
+  ): Promise<PaginatedResult<RoleListDto>> {
+    const where: Record<string, any> = {};
+    if (query.name) {
+      where.name = Like(`%${query.name}%`);
+    }
+    if (query.status) {
+      where.status = query.status;
+    }
+    if (query.remark) {
+      where.remark = query.remark;
+    }
+    if (query.startTime && query.endTime) {
+      where.createTime = Between(new Date(query.startTime), new Date(query.endTime));
+    }
+    const items = await this.roleRepository.find({
+      where,
+      order: {
+        id: 'ASC',
+      },
+      skip: (pageOptionsDto.page - 1) * pageOptionsDto.pageSize,
+      take: pageOptionsDto.pageSize,
+      relations: ['menus'],
+    });
+    const roleList: RoleListDto[] = items.map((item) => {
+      const roleItem = item as unknown as RoleListDto;
+      if (roleItem.menus) {
+        roleItem.menus = item.menus.map(menu => menu.id);
+      }
+      return roleItem;
     });
     return {
-      list: result,
-      pagination: {
-        total: await this.roleRepository.count(),
-        page: pageOptionsDto.page,
-        size: pageOptionsDto.limit,
-      },
+      items: roleList,
+      total: await this.roleRepository.count(),
     };
   }
 
@@ -56,15 +78,7 @@ export class RoleService {
       });
   }
 
-  private async validate(role: Role) {
-    const where = { label: role.label };
-    if (role.id) {
-      Object.assign(where, { id: Not(role.id) });
-    }
-    if (role.label && (await this.roleRepository.exists({ where }))) {
-      throw new BadRequestException('角色标签重复');
-    }
-  }
+  private async validate(role: Role) { }
 
   /**
    * 创建角色
@@ -95,9 +109,11 @@ export class RoleService {
     });
     await this.validate(role);
     _.assignIn(role, updateRoleDto);
-    if (_.isArray(updateRoleDto.menus) && updateRoleDto.menus.length > 0) {
-      role.menus = await this.menuRepository.findBy({
-        id: In(updateRoleDto.menus),
+    if (_.isArray(updateRoleDto.menus)) {
+      role.menus = updateRoleDto.menus.map(menu => {
+        const menuEntity = new Menu();
+        menuEntity.id = menu;
+        return menuEntity;
       });
     }
     await this.roleRepository.save(role);
@@ -130,7 +146,7 @@ export class RoleService {
       select: {
         id: true,
         menus: {
-          permission: true,
+          authCode: true,
         },
       },
       where: { id: In(ids) },
@@ -140,6 +156,6 @@ export class RoleService {
       .map((role) => role.menus)
       .map((menus) => menus)
       .flat()
-      .map((menu) => menu.permission);
+      .map((menu) => menu.authCode);
   }
 }

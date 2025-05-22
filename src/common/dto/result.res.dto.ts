@@ -37,7 +37,7 @@ export class Pagination {
 
 export class PaginatedResult<T> {
   @ApiProperty({ type: [Object] })
-  list: Array<T>;
+  items: Array<T>;
   @ApiProperty()
-  pagination: Pagination;
+  total: number;
 }

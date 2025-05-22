@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiOkDataResponse } from '../../../common/decorators/swagger.decorator';
 import { CurrentUser, NoPermission } from '../auth/auth.decorator';
@@ -11,7 +11,7 @@ import { AccountService } from './account.service';
 @ApiTags('账户模块')
 @Controller('account')
 export class AccountController {
-  constructor(private readonly accountService: AccountService) {}
+  constructor(private readonly accountService: AccountService) { }
 
   @Get()
   @ApiOperation({ summary: '获取管理员资料' })
@@ -21,18 +21,33 @@ export class AccountController {
     return this.accountService.profile(payload.sub);
   }
 
-  @Patch()
+  @Put()
   @ApiOperation({ summary: '更新管理员资料' })
   @ApiOkDataResponse()
   @NoPermission()
   update(
-    @Body() updateUserDto: UpdateUserDto,
+    @Body() updateAccountDto: UpdateUserDto,
     @CurrentUser() payload: JwtPayload,
   ) {
-    return this.accountService.update(payload.sub, updateUserDto);
+    return this.accountService.update(payload.sub, updateAccountDto);
   }
 
-  @Patch('change-password')
+  @Post('verify-password')
+  @ApiOperation({ summary: '修改管理员密码' })
+  @ApiOkDataResponse(Boolean)
+  @NoPermission()
+  verifyPassword(
+    @Body() changePasswordDto: { password: string },
+    @CurrentUser() payload: JwtPayload,
+  ) {
+    return this.accountService.verifyPassword(
+      payload.sub,
+      changePasswordDto.password
+    );
+  }
+
+
+  @Put('change-password')
   @ApiOperation({ summary: '修改管理员密码' })
   @ApiOkDataResponse()
   @NoPermission()
@@ -51,7 +66,17 @@ export class AccountController {
   @ApiOperation({ summary: '获取管理员权限' })
   @ApiOkDataResponse([String])
   @NoPermission()
-  permission(@CurrentUser() payload: JwtPayload) {
-    return this.accountService.permission(payload.sub);
+  authCode(@CurrentUser() payload: JwtPayload) {
+    return this.accountService.authCode(payload.sub);
+  }
+
+
+  @Get('all')
+  @ApiOperation({ summary: '获取所有菜单' })
+  @ApiOkDataResponse([Object])
+  @NoPermission()
+  async findAll(@CurrentUser() payload: JwtPayload) {
+    const authCode = await this.accountService.authCode(payload.sub);
+    return this.accountService.findAll(authCode);
   }
 }

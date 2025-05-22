@@ -12,7 +12,7 @@ export class PageOptionsReqDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  readonly limit: number = 10;
+  readonly pageSize: number = 10;
 
   @ApiProperty({
     description: '当前页包含数量',

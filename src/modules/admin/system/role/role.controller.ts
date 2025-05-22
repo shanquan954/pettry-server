@@ -4,8 +4,9 @@ import {
   Delete,
   Get,
   Param,
-  Patch,
   Post,
+  Put,
+  Query
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -25,14 +26,14 @@ import { RoleService } from './role.service';
 @ApiTags('角色模块')
 @Controller('role')
 export class RoleController {
-  constructor(private readonly roleService: RoleService) {}
+  constructor(private readonly roleService: RoleService) { }
 
   @Get()
   @ApiOperation({ summary: '获取角色列表' })
   @ApiOkResponsePaginated(Role)
   @MenuPermission('system:role:list', '列表')
-  findAll(@Body() pageOptionsDto: PageOptionsReqDto) {
-    return this.roleService.findAll(pageOptionsDto);
+  findAll(@Body() pageOptionsDto: PageOptionsReqDto,@Query() query: Record<string, any>) {
+    return this.roleService.findAll(pageOptionsDto, query);
   }
 
   @Get(':id')
@@ -51,7 +52,7 @@ export class RoleController {
     return this.roleService.create(createRoleDto);
   }
 
-  @Patch(':id')
+  @Put(':id')
   @ApiOperation({ summary: '更新角色' })
   @ApiOkDataResponse()
   @MenuPermission('system:role:update', '更新')

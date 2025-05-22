@@ -5,13 +5,13 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import { Result } from '../dto/result.res.dto';
 import * as process from 'process';
 import { LoggerService } from '../../shared/logger/logger.service';
+import { Result } from '../dto/result.res.dto';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
-  constructor(private readonly logger: LoggerService) {}
+  constructor(private readonly logger: LoggerService) { }
 
   catch(exception: any, host: ArgumentsHost) {
     const httpArgumentsHost = host.switchToHttp();
@@ -24,7 +24,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
       message = exception.message;
     }
     if (status >= 500) {
-      this.logger.error(exception.message, exception.name);
+      this.logger.error(
+        exception.stack || exception.message,  // 优先打印堆栈，堆栈不存在就打印信息
+        exception.name
+      );
     }
     const response = httpArgumentsHost.getResponse();
     response.status(status).json(Result.error(message));
