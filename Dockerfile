@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-ARG NODE_VERSION=20
-ARG PNPM_VERSION=8.14.0
+ARG NODE_VERSION=22.20.0
+ARG PNPM_VERSION=10.6.5
 
 FROM node:${NODE_VERSION}-alpine AS base
 
@@ -18,15 +18,10 @@ FROM base AS deps
 RUN --mount=type=bind,source=package.json,target=package.json \
     --mount=type=bind,source=pnpm-lock.yaml,target=pnpm-lock.yaml \
     --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --prod --frozen-lockfile
+    pnpm install --frozen-lockfile
 
 ################################################################################
 FROM deps AS build
-
-RUN --mount=type=bind,source=package.json,target=package.json \
-    --mount=type=bind,source=pnpm-lock.yaml,target=pnpm-lock.yaml \
-    --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
 
 COPY . .
 
@@ -41,6 +36,9 @@ USER node
 
 COPY package.json .
 COPY ecosystem.config.js .
+COPY tsconfig.json .
+COPY scripts ./scripts
+COPY src ./src
 
 COPY --from=deps /usr/src/app/node_modules ./node_modules
 COPY --from=build /usr/src/app/dist ./dist
@@ -49,5 +47,9 @@ COPY --from=build /usr/src/app/dist ./dist
 # Expose the port that the application listens on.
 EXPOSE 3000
 
-# Run the application.
-CMD ["pm2-runtime", "ecosystem.config.js"]
+# Add health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD ["node", "-e", "require('http').get('http://localhost:3000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })"]
+
+# Run database migrations, then start the application.
+CMD ["sh", "-c", "npm run migration:run && pm2-runtime ecosystem.config.js"]
