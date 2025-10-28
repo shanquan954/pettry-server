@@ -1,15 +1,24 @@
 services:
-  mysql:
-    image: mysql:latest
-    container_name: nest-starter-mysql
+  postgres:
+    image: postgres:latest
+    container_name: nest-starter-postgres
     env_file:
       - .env
       - .env.production
     ports:
-      - ${MYSQL_PORT}:3306
-    command: mysqld --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci #设置utf8字符集
+      - "${DOCKER_POSTGRES_PORT}:5432"
+    environment:
+      - POSTGRES_USER=${POSTGRES_USERNAME}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DATABASE}
     volumes:
-      - ./__data/mysql/:/var/lib/mysql/
+      - ./__data/postgres/:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USERNAME} -d ${POSTGRES_DATABASE}"]
+      interval: 10s
+      retries: 5
+      start_period: 30s
+      timeout: 10s
     networks:
       - nest_starter_net
 
@@ -20,7 +29,7 @@ services:
       - .env
       - .env.production
     ports:
-      - ${REDIS_PORT}:6379
+      - ${DOCKER_REDIS_PORT}:6379
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
@@ -36,14 +45,24 @@ services:
     env_file:
       - .env
       - .env.production
+    environment:
+      - POSTGRES_HOST=postgres
+      - REDIS_HOST=redis
     ports:
       - ${APP_PORT}:${APP_PORT}
     depends_on:
-      - mysql
-      - redis
+      postgres:
+        condition: service_healthy
+        restart: true
+      redis:
+        condition: service_started
+    volumes:
+      - ./logs/:/usr/src/app/logs/
     extra_hosts:
       - 'host.docker.internal:host-gateway'
+    command: sh -c "npm run migration:run && pm2-runtime ecosystem.config.js"
     networks:
       - nest_starter_net
 networks:
   nest_starter_net:
+
