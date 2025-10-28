@@ -1,3 +1,4 @@
+import Entities from '#/entities/index.entity';
 import { ClassSerializerInterceptor, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
@@ -9,12 +10,6 @@ import { AppController } from './app.controller';
 import { HttpExceptionFilter } from './common/filters/http.exception.filter';
 import { HttpInterceptor } from './common/interceptors/http.interceptor';
 import { AdminModule } from './modules/admin/admin.module';
-import { Config } from './modules/admin/common/config/config.entity';
-import { Storage } from './modules/admin/common/storage/storage.entity';
-import { Dept } from './modules/admin/system/dept/dept.entity';
-import { Menu } from './modules/admin/system/menu/menu.entity';
-import { Role } from './modules/admin/system/role/role.entity';
-import { User } from './modules/admin/system/user/user.entity';
 import { TypeormLoggerService } from './shared/logger/typeorm-logger.service';
 import { SharedModule } from './shared/shared.module';
 import { EventModule } from './websocket/event.module';
@@ -33,14 +28,13 @@ import { EventModule } from './websocket/event.module';
       inject: [TypeormLoggerService],
       imports: [SharedModule],
       useFactory: (typeormLoggerService: TypeormLoggerService) => ({
-        type: 'mysql',
-        host: process.env.MYSQL_HOST,
-        port: Number.parseInt(process.env.MYSQL_PORT, 10) || 3306,
-        username: process.env.MYSQL_USERNAME,
-        password: process.env.MYSQL_PASSWORD,
-        database: process.env.MYSQL_DATABASE,
-        entities: [User, Role, Menu, Dept, Config, Storage],
-        synchronize: true,
+        type: 'postgres',
+        host: process.env.POSTGRES_HOST || 'localhost',
+        port: Number.parseInt(process.env.POSTGRES_PORT, 10) || 5432,
+        username: process.env.POSTGRES_USERNAME,
+        password: process.env.POSTGRES_PASSWORD,
+        database: process.env.POSTGRES_DATABASE,
+        entities: Entities,
         cache: {
           type: 'ioredis',
           options: {

@@ -1,5 +1,5 @@
+import { BaseEntity } from '#/entities/base.entity';
 import { ApiProperty } from '@nestjs/swagger';
-import { BaseEntity } from 'src/entities/base.entity';
 import {
   Column,
   Entity,
