@@ -65,14 +65,14 @@ export class LoggerService implements NestLoggerService {
 
   private getFileTransports() {
     const transportConfig: WinstonDailyRotateFile.DailyRotateFileTransportOptions =
-      {
-        filename: '%DATE%.log',
-        datePattern: 'YYYY-MM-DD',
-        zippedArchive: true,
-        maxSize: '20m',
-        maxFiles: '14d',
-        format: winston.format.json(),
-      };
+    {
+      filename: '%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      zippedArchive: true,
+      maxSize: '20m',
+      maxFiles: '14d',
+      format: winston.format.json(),
+    };
 
     const combineTransport = new WinstonDailyRotateFile(
       Object.assign(transportConfig, {
@@ -92,10 +92,12 @@ export class LoggerService implements NestLoggerService {
 
   private readonly loggerFormat = winston.format.printf((info) => {
     const context = info[SPLAT][0];
-    return `${this.color(info.level, '[Nest]')} ${process.pid} - ${
-      info.timestamp as string
-    } ${this.color(info.level, info.level.toUpperCase())} [${clc.yellow(
-      context,
-    )}]  ${this.color(info.level, info.message as string)} ${clc.yellow(info.ms as string)} `;
+    const timestamp = info.timestamp as string;
+    const level = this.color(info.level, info.level.toUpperCase());
+    const contextStr = clc.yellow(context);
+    const message = this.color(info.level, info.message as string);
+    const ms = clc.yellow(info.ms as string);
+
+    return `${this.color(info.level, '[Nest]')} ${process.pid} - ${timestamp} ${level} [${contextStr}] ${message} ${ms}`;
   });
 }

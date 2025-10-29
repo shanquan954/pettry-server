@@ -1,13 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import Redis, { Cluster } from 'ioredis';
-import { MODULE_OPTIONS_TOKEN } from './redis.config';
 import _ from 'lodash';
+import { MODULE_OPTIONS_TOKEN } from './redis.config';
 import { REDIS_CLIENT_DEFAULT_NAME } from './redis.constants';
 import { RedisModuleOptions } from './redis.interface';
 
 @Injectable()
 export class RedisService {
-  private clients: Map<string, Redis | Cluster> = new Map();
+  private readonly clients: Map<string, Redis | Cluster> = new Map();
 
   constructor(
     @Inject(MODULE_OPTIONS_TOKEN)

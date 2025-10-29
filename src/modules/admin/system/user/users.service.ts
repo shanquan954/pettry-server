@@ -35,7 +35,7 @@ export class UsersService {
   constructor(
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     @InjectRepository(Role) private readonly roleRepository: Repository<Role>,
-    @InjectRepository(Role) private readonly deptRepository: Repository<Dept>,
+    @InjectRepository(Dept) private readonly deptRepository: Repository<Dept>,
     private readonly roleService: RoleService,
     private readonly redisService: RedisService,
     private readonly dataSource: DataSource,
@@ -79,6 +79,7 @@ export class UsersService {
    * @param id
    */
   async findOne(id: number) {
+    console.log(`user id: ${id}`);
     return await this.userRepository
       .findOneOrFail({
         where: { id },
@@ -244,7 +245,12 @@ export class UsersService {
     }
     user.password = bcrypt.hashSync(newPassword, 10);
     await this.userRepository.save(user);
+
+    // 生成新的密码版本，使所有旧令牌失效
+    const newVersion = v4();
     const redis = this.redisService.getRedis();
-    redis.set(USER_PASSWORD_VERSION_PREFIX + ':' + user.id, v4());
+    await redis.set(USER_PASSWORD_VERSION_PREFIX + ':' + user.id, newVersion);
+
+    return { message: '密码修改成功，请重新登录' };
   }
 }

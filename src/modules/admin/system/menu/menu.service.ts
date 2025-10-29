@@ -31,7 +31,7 @@ export class MenuService {
       .andWhere(
         new Brackets(qb => {
           qb.where("menu.authCode IN (:...authCodes)", { authCodes }) // 只要满足 authCode 条件
-            .orWhere("menu.metaIgnoreAccess = 1"); // 或者满足 metaIgnoreAccess = 1 条件
+            .orWhere("menu.metaIgnoreAccess = :ignore", { ignore: true }); // 允许无需权限
         })
       )
       .orderBy("menu.order", "DESC");

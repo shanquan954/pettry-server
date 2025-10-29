@@ -54,12 +54,14 @@ export class AuthService {
     if (!bcrypt.compareSync(loginDto.password, user.password)) {
       throw new HttpException('用户名或密码错误', 200);
     }
+
     const redis = this.redisService.getRedis();
-    const version_redis = await redis.get(
-      USER_PASSWORD_VERSION_PREFIX + ':' + user.id,
-    );
-    const version = version_redis || v4();
-    redis.set(USER_PASSWORD_VERSION_PREFIX + ':' + user.id, version);
+    // 获取当前密码版本，如果不存在则生成新的
+    let version = await redis.get(USER_PASSWORD_VERSION_PREFIX + ':' + user.id);
+    if (!version) {
+      version = v4();
+      await redis.set(USER_PASSWORD_VERSION_PREFIX + ':' + user.id, version);
+    }
 
     return this.generateTokens(user.id, version);
   }

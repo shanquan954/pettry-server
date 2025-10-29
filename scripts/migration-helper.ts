@@ -78,8 +78,21 @@ class MigrationCLI {
         console.log(`\n生成迁移: ${cleanName}`);
         console.log(`目录: ${fullPath}`);
         this.ensureDirectoryExists(this.migrationsDir);
-        const command = `npx typeorm migration:generate -d ${this.dataSourcePath} "${fullPath}"`;
+        const command = `npx ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli migration:generate -d ${this.dataSourcePath} ${fullPath}`;
         this.executeCommand(command, `迁移生成成功: ${cleanName}`);
+
+        // 询问是否立即执行迁移
+        const { runNow } = await inquirer.prompt([
+            {
+                type: 'confirm',
+                name: 'runNow',
+                message: '是否立即执行迁移？',
+                default: false,
+            },
+        ]);
+        if (runNow) {
+            await this.runMigrations();
+        }
     }
 
     async handleCreate() {
