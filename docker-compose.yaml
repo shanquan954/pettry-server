@@ -53,14 +53,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-        restart: true
       redis:
         condition: service_started
     volumes:
       - ./logs/:/usr/src/app/logs/
     extra_hosts:
       - 'host.docker.internal:host-gateway'
-    command: sh -c "npm run migration:run && pm2-runtime ecosystem.config.js"
+    restart: unless-stopped
     networks:
       - nest_starter_net
 networks:

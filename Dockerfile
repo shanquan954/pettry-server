@@ -32,6 +32,9 @@ FROM deps AS final
 
 RUN mkdir -p logs/ && chmod -R 777 logs/
 
+# install netcat for simple TCP readiness checks
+USER root
+RUN apk add --no-cache netcat-openbsd
 USER node
 
 COPY package.json .
@@ -43,6 +46,11 @@ COPY src ./src
 COPY --from=deps /usr/src/app/node_modules ./node_modules
 COPY --from=build /usr/src/app/dist ./dist
 
+# ensure entrypoint scripts are executable
+USER root
+RUN chmod +x scripts/*.sh
+USER node
+
 
 # Expose the port that the application listens on.
 EXPOSE 3000
@@ -51,5 +59,5 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD ["node", "-e", "require('http').get('http://localhost:3000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })"]
 
-# Run database migrations, then start the application.
-CMD ["sh", "-c", "npm run migration:run && pm2-runtime ecosystem.config.js"]
+# Use entrypoint script to wait for deps, run migrations and start app
+CMD ["sh", "scripts/entrypoint.sh"]
