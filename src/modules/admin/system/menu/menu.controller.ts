@@ -41,7 +41,7 @@ export class MenuController {
   @Get('/info/:id')
   @ApiOperation({ summary: '获取菜单信息' })
   @ApiOkDataResponse(Menu)
-  @MenuPermission('system:menu:get', '详情')
+  @MenuPermission('system:menu:list', '详情')
   findOne(@Param('id') id: number) {
     return this.menuService.findOne(id);
   }

@@ -37,10 +37,10 @@ export class UsersController {
     return this.usersService.findAll(pageOptionsDto, query);
   }
 
-  @Get(':id')
+  @Get('info/:id')
   @ApiOperation({ summary: '获取用户信息' })
   @ApiOkDataResponse(User)
-  @MenuPermission('system:user:get', '详情')
+  @MenuPermission('system:user:list', '详情')
   findOne(@Param('id') id: number) {
     return this.usersService.findOne(id);
   }

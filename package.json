@@ -31,6 +31,7 @@
     "gen-env-types": "npx tsx scripts/gen-env-types.ts",
     "typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli.js",
     "migration:helper": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/migration-helper.ts",
+    "migration:generate": "npm run typeorm -- migration:generate -d scripts/data-source.ts",
     "migration:run": "npm run typeorm -- migration:run -d scripts/data-source.ts",
     "migration:revert": "npm run typeorm -- migration:revert -d scripts/data-source.ts"
   },

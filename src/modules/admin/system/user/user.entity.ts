@@ -40,13 +40,13 @@ export class User extends BaseEntity {
   @Column()
   @ApiProperty({ description: '头像' })
   avatar: string;
-  @Column()
+  @Column({ nullable: true })
   @ApiProperty({ description: '邮箱' })
   email: string;
-  @Column()
+  @Column({ nullable: true })
   @ApiProperty({ description: '手机号' })
   phone: string;
-  @Column()
+  @Column({ default: 1 })
   @ApiProperty({ type: 'boolean', description: '状态' })
   status: number;
 

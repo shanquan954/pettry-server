@@ -13,7 +13,7 @@ import { Result } from '../dto/result.res.dto';
 export class HttpExceptionFilter implements ExceptionFilter {
   constructor(private readonly logger: LoggerService) { }
 
-  catch(exception: any, host: ArgumentsHost) {
+  catch(exception: Error | HttpException, host: ArgumentsHost) {
     const httpArgumentsHost = host.switchToHttp();
     const status =
       exception instanceof HttpException

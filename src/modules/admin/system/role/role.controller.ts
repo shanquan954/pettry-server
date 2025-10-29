@@ -32,14 +32,14 @@ export class RoleController {
   @ApiOperation({ summary: '获取角色列表' })
   @ApiOkResponsePaginated(Role)
   @MenuPermission('system:role:list', '列表')
-  findAll(@Body() pageOptionsDto: PageOptionsReqDto,@Query() query: Record<string, any>) {
+  findAll(@Body() pageOptionsDto: PageOptionsReqDto, @Query() query: Record<string, any>) {
     return this.roleService.findAll(pageOptionsDto, query);
   }
 
   @Get(':id')
   @ApiOperation({ summary: '获取角色信息' })
   @ApiOkDataResponse(Role)
-  @MenuPermission('system:role:get', '详情')
+  @MenuPermission('system:role:list', '详情')
   findOne(@Param('id') id: number) {
     return this.roleService.findOne(id);
   }
