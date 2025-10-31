@@ -11,8 +11,10 @@ import { RedisModule } from './redis/redis.module';
   imports: [
     LoggerModule.registerAsync({
       useFactory: () => {
-        const logging = process.env.TYPEORM_LOGGING as string;
-        return logging === 'all' ? true : (logging.split('|') as LogLevel[]);
+        const logging = process.env.TYPEORM_LOGGING as unknown as string;
+        if (!logging) return false;
+        if (logging === 'all') return true;
+        return (logging.split('|') as LogLevel[]);
       },
     }),
     RedisModule.register({

@@ -74,29 +74,28 @@ export class LoggerService implements NestLoggerService {
       format: winston.format.json(),
     };
 
-    const combineTransport = new WinstonDailyRotateFile(
-      Object.assign(transportConfig, {
-        dirname: 'logs/combine',
-      }),
-    );
+    const combineTransport = new WinstonDailyRotateFile({
+      ...transportConfig,
+      dirname: 'logs/combine'
+    });
 
-    const errorTransport = new WinstonDailyRotateFile(
-      Object.assign(transportConfig, {
-        dirname: 'logs/error',
-        level: 'error',
-      }),
-    );
+    const errorTransport = new WinstonDailyRotateFile({
+      ...transportConfig,
+      dirname: 'logs/error',
+      level: 'error',
+    });
 
     return [combineTransport, errorTransport];
   }
 
   private readonly loggerFormat = winston.format.printf((info) => {
-    const context = info[SPLAT][0];
-    const timestamp = info.timestamp as string;
-    const level = this.color(info.level, info.level.toUpperCase());
+    const splat = info[SPLAT] as any[] | undefined;
+    const context = splat && splat.length > 0 ? splat[0] : '';
+    const timestamp = (info.timestamp as string) || '';
+    const level = this.color(info.level, (info.level || '').toString().toUpperCase());
     const contextStr = clc.yellow(context);
-    const message = this.color(info.level, info.message as string);
-    const ms = clc.yellow(info.ms as string);
+    const message = this.color(info.level, (info.message as string) || '');
+    const ms = clc.yellow((info.ms as string) || '');
 
     return `${this.color(info.level, '[Nest]')} ${process.pid} - ${timestamp} ${level} [${contextStr}] ${message} ${ms}`;
   });
