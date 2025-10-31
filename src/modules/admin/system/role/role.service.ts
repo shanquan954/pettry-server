@@ -1,4 +1,4 @@
-import { HttpException, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import _ from 'lodash';
 import { Between, DataSource, In, Like, Repository, TreeRepository } from 'typeorm';
@@ -78,20 +78,16 @@ export class RoleService {
       });
   }
 
-  private async validate(role: Role) { }
-
   /**
    * 创建角色
    * @param createRoleDto
    */
   async create(createRoleDto: CreateRoleDto) {
     const role: Role = _.assignIn(new Role(), createRoleDto);
-    await this.validate(role);
-    if (_.isArray(createRoleDto.menus) && createRoleDto.menus.length > 0) {
-      role.menus = await this.menuRepository.findBy({
-        id: In(createRoleDto.menus),
-      });
-    }
+    // 查找并关联菜单
+    role.menus = await this.menuRepository.findBy({
+      id: In(createRoleDto.menus),
+    });
     const savedRole = await this.roleRepository.save(role);
     return {
       id: savedRole.id,
@@ -104,16 +100,17 @@ export class RoleService {
    * @param updateRoleDto
    */
   async update(id: number, updateRoleDto: UpdateRoleDto) {
-    const role = await this.roleRepository.findOneBy({ id }).catch(() => {
-      throw new HttpException('角色不存在', 404);
+    const role: Role = await this.roleRepository.findOneBy({
+      id: id,
     });
-    await this.validate(role);
+    if (!role) {
+      throw new HttpException('角色不存在', HttpStatus.NOT_FOUND);
+    }
     _.assignIn(role, updateRoleDto);
+    // 更新菜单关联
     if (_.isArray(updateRoleDto.menus)) {
-      role.menus = updateRoleDto.menus.map(menu => {
-        const menuEntity = new Menu();
-        menuEntity.id = menu;
-        return menuEntity;
+      role.menus = await this.menuRepository.findBy({
+        id: In(updateRoleDto.menus),
       });
     }
     await this.roleRepository.save(role);
