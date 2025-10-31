@@ -2,7 +2,8 @@ import { DiscoveryService } from '@golevelup/nestjs-discovery';
 import {
   BadRequestException,
   HttpException,
-  Injectable
+  Injectable,
+  NotFoundException
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import _ from 'lodash';
@@ -22,61 +23,57 @@ export class MenuService {
   ) { }
 
   async getRouters(authCodes: string[], parentId: number = null) {
-    // 初始化查询构建器
     const queryBuilder = this.menuRepository
       .createQueryBuilder("menu")
-      .where("menu.parentId " + (parentId === null ? "IS NULL" : "= :parentId"), { parentId }) // 优先使用 parentId 作为条件
+      .where("menu.parentId " + (parentId === null ? "IS NULL" : "= :parentId"), { parentId })
       .andWhere("menu.status = :status", { status: 1 })
-      .andWhere("menu.type != :type", { type: MenuType.Button }) // 排除按钮类型
+      .andWhere("menu.type != :type", { type: MenuType.Button })
       .andWhere(
         new Brackets(qb => {
-          qb.where("menu.authCode IN (:...authCodes)", { authCodes }) // 只要满足 authCode 条件
-            .orWhere("menu.metaIgnoreAccess = :ignore", { ignore: true }); // 允许无需权限
+          qb.where("menu.authCode IN (:...authCodes)", { authCodes })
+            .orWhere("menu.metaIgnoreAccess = :ignore", { ignore: true });
         })
       )
       .orderBy("menu.order", "DESC");
 
-    // 执行查询
     const menus = await queryBuilder.getMany();
 
-    // 为每个菜单递归加载子菜单
+    // 递归加载子菜单并应用排序
     for (const menu of menus) {
       menu.children = await this.getRouters(authCodes, menu.id);
     }
 
-    menus.sort((a, b) => b.order - a.order);
+    return menus.sort((a, b) => b.order - a.order);
 
     return menus;
   }
 
-  routerFormat(item) {
-    const menuItem = {};
-    const meta: any = {};
+  routerFormat(item: Menu): Record<string, any> {
+    const menuItem: Record<string, any> = {};
+    const meta: Record<string, any> = {};
 
-    for (const key in item) {
-      if (item[key] === null || item[key] === undefined || (key === 'children' && item[key].length === 0)) {
+    for (const [key, value] of Object.entries(item)) {
+      if (value === null || value === undefined || (key === 'children' && Array.isArray(value) && value.length === 0)) {
         continue;
       }
       if (key.startsWith('meta')) {
         const metaKey = _.camelCase(key.replace('meta', ''));
-        meta[metaKey] = item[key];
+        meta[metaKey] = value;
       } else {
-        menuItem[key] = item[key];
+        menuItem[key] = value;
       }
     }
 
     if (Object.keys(meta).length > 0) {
-      menuItem['meta'] = meta;
+      menuItem.meta = meta;
     }
 
-    if (item.children && item.children.length > 0) {
-      const children = [];
-      for (const child of item.children) {
+    if (item.children?.length > 0) {
+      menuItem.children = item.children.map(child => {
         const childItem = this.routerFormat(child);
-        childItem['parentId'] = item.id;
-        children.push(childItem);
-      }
-      menuItem['children'] = children;
+        childItem.parentId = item.id;
+        return childItem;
+      });
     }
 
     return menuItem;
@@ -84,183 +81,184 @@ export class MenuService {
 
   /**
    * 获取树形菜单
-   * @param pid
    */
-  async tree(pid: number = 0) {
+  async tree(pid: number = 0): Promise<Menu[]> {
     if (pid > 0) {
-      return [
-        await this.menuRepository.findDescendantsTree(await this.findOne(pid)),
-      ];
-    } else {
-      return this.menuRepository.findTrees();
+      const menu = await this.findOne(pid);
+      return [await this.menuRepository.findDescendantsTree(menu)];
+    }
+    return this.menuRepository.findTrees();
+  }
+
+  private sortTree(nodes: Menu[]): Menu[] {
+    return nodes
+      .sort((a, b) => b.order - a.order)
+      .map(node => ({
+        ...node,
+        children: node.children ? this.sortTree(node.children) : [],
+      }));
+  }
+
+  /**
+   * 查询单个菜单
+   */
+  async findOne(id: number): Promise<Menu> {
+    try {
+      return await this.menuRepository.findOneByOrFail({ id });
+    } catch {
+      throw new NotFoundException('菜单不存在');
     }
   }
 
-  sortTree(nodes: Menu[]): Menu[] {
-    nodes.sort((a, b) => b.order - a.order) // 根据 'order' 字段排序
-    return nodes.map(node => ({
-      ...node,
-      children: node.children ? this.sortTree(node.children) : [],
-    })) as Menu[];
-  }
-
   /**
-   * 查询菜单
-   * @param id
+   * 检查菜单名称是否存在
    */
-  async findOne(id: number) {
-    return await this.menuRepository
-      .findOneOrFail({
-        where: { id },
-      })
-      .catch(() => {
-        throw new HttpException('菜单不存在', 404);
-      });
-  }
-
-  /**
-   * 菜单名称是否存在
-   * @param name
-   */
-  async nameExists(id: number, name: string) {
-    const where = { name };
+  async nameExists(id: number | null, name: string): Promise<boolean> {
+    const where: any = { name };
     if (id) {
-      Object.assign(where, { id: Not(id) });
+      where.id = Not(id);
     }
     return await this.menuRepository.exists({ where });
   }
 
   /**
-   * 菜单路径是否存在
-   * @param path
+   * 检查菜单路径是否存在
    */
-  async pathExists(id: number, path: string) {
-    const where = { path };
+  async pathExists(id: number | null, path: string): Promise<boolean> {
+    const where: any = { path };
     if (id) {
-      Object.assign(where, { id: Not(id) });
+      where.id = Not(id);
     }
     return await this.menuRepository.exists({ where });
   }
 
-  private async validate(menu: Menu) {
-    const where = { authCode: menu.authCode };
+  private async validateMenu(menu: Partial<Menu>): Promise<void> {
+    if (!menu.authCode) return;
+
+    const where: any = { authCode: menu.authCode };
     if (menu.id) {
-      Object.assign(where, { id: Not(menu.id) });
+      where.id = Not(menu.id);
     }
-    if (menu.authCode && (await this.menuRepository.exists({ where }))) {
-      throw new BadRequestException('authCode重复');
+    
+    if (await this.menuRepository.exists({ where })) {
+      throw new BadRequestException('权限代码已存在');
     }
   }
 
-  private process(menu: Menu) {
-    if (!menu.type) {
-      return
-    }
+  private processMenuType(menu: Partial<Menu>): void {
+    if (!menu.type) return;
+
     if (menu.type !== MenuType.DIR) {
-      menu.redirect = null
+      menu.redirect = null;
     } else {
       menu.component = 'BasicLayout';
     }
-    if (menu.type === MenuType.Link) {
-      menu.component = 'IFrameView'
-      menu.metaIframeSrc = ''
-      menu.path = `/shixi-admin/${menu.name}`
-    } else if (menu.type === MenuType.Button) {
-      menu.component = null
-      menu.metaHideInMenu = true;
-      menu.metaHideInBreadcrumb = true;
-      menu.metaHideChildrenInMenu = true;
-      menu.metaHideInTab = true;
-    } else if (menu.type === MenuType.Embedded) {
-      menu.metaLink = ''
-      menu.component = 'IFrameView'
+
+    switch (menu.type) {
+      case MenuType.Link:
+        menu.component = 'IFrameView';
+        menu.metaIframeSrc = '';
+        menu.path = `/shixi-admin/${menu.name}`;
+        break;
+      case MenuType.Button:
+        menu.component = null;
+        menu.metaHideInMenu = true;
+        menu.metaHideInBreadcrumb = true;
+        menu.metaHideChildrenInMenu = true;
+        menu.metaHideInTab = true;
+        break;
+      case MenuType.Embedded:
+        menu.metaLink = '';
+        menu.component = 'IFrameView';
+        break;
     }
   }
 
   /**
    * 创建菜单
-   * @param createMenuDto
    */
-  async create(createMenuDto: CreateMenuDto) {
-    const menu: Menu = _.assignIn(new Menu(), createMenuDto);
-    await this.validate(menu);
+  async create(createMenuDto: CreateMenuDto): Promise<{ id: number }> {
+    const menu = new Menu();
+    Object.assign(menu, createMenuDto);
+
+    await this.validateMenu(menu);
+
     if (createMenuDto.parentId > 0) {
-      menu.parent = await this.menuRepository.findOneBy({
-        id: createMenuDto.parentId,
-      });
-    } else {
-      menu.parent = null;
+      menu.parent = await this.findOne(createMenuDto.parentId);
     }
-    this.process(menu)
+
+    this.processMenuType(menu);
     const savedMenu = await this.menuRepository.save(menu);
-    await this.dataSource.queryResultCache.remove(['mysql:cache:menu_permission']);
-    return {
-      id: savedMenu.id,
-    };
+    await this.clearMenuCache();
+
+    return { id: savedMenu.id };
   }
 
   /**
    * 更新菜单
-   * @param id
-   * @param updateMenuDto
    */
-  async update(id: number, updateMenuDto: UpdateMenuDto) {
-    const menu = await this.menuRepository.findOneByOrFail({ id }).catch(() => {
-      throw new HttpException('菜单不存在', 404);
-    });
-    await this.validate(menu);
-    _.assignIn(menu, updateMenuDto);
-    if (updateMenuDto.parentId > 0) {
-      menu.parent = await this.menuRepository
-        .findOneByOrFail({
-          id: updateMenuDto.parentId,
-        })
-        .catch(() => {
-          throw new HttpException('父级菜单不存在', 404);
-        });
-    } else if (updateMenuDto.parentId) {
-      menu.parent = null;
+  async update(id: number, updateMenuDto: UpdateMenuDto): Promise<void> {
+    const menu = await this.findOne(id);
+    await this.validateMenu({ ...menu, ...updateMenuDto });
+
+    Object.assign(menu, updateMenuDto);
+
+    if (updateMenuDto.parentId !== undefined) {
+      if (updateMenuDto.parentId > 0) {
+        menu.parent = await this.findOne(updateMenuDto.parentId);
+      } else {
+        menu.parent = null;
+      }
     }
-    this.process(menu)
-    await this.dataSource.queryResultCache.remove(['mysql:cache:menu_permission']);
+
+    this.processMenuType(menu);
     await this.menuRepository.save(menu);
+    await this.clearMenuCache();
   }
 
   /**
    * 删除菜单
-   * @param deleteDto
    */
-  async delete(deleteDto: DeleteReqDto) {
+  async delete(deleteDto: DeleteReqDto): Promise<number> {
     const menus = await this.menuRepository.findBy({ id: In(deleteDto.ids) });
-    let affected_total = 0;
+    let affectedTotal = 0;
+
     await this.dataSource.transaction(async (manager) => {
       for (const menu of menus) {
+        // 清除关联
         menu.roles = [];
         menu.parent = null;
         menu.children = [];
+        
         await manager.getRepository(Menu).save(menu);
         const result = await manager.getRepository(Menu).delete(menu.id);
-        affected_total += result.affected;
+        affectedTotal += result.affected ?? 0;
       }
     });
-    await this.dataSource.queryResultCache.remove(['mysql:cache:menu_permission']);
-    return affected_total;
+
+    await this.clearMenuCache();
+    return affectedTotal;
   }
 
   /**
    * 获取所有权限
    */
-  async findAllPermission() {
+  async findAllPermission(): Promise<string[]> {
     const menus = await this.menuRepository.find({
       cache: {
         id: 'mysql:cache:menu_permission',
-        milliseconds: 1000 * 60,
+        milliseconds: 60000, // 1 minute
       },
       select: ['authCode'],
       where: {
         authCode: Not(''),
       },
     });
-    return menus.map((item) => item.authCode);
+
+    return menus.map(item => item.authCode);
+  }
+
+  private async clearMenuCache(): Promise<void> {
+    await this.dataSource.queryResultCache.remove(['mysql:cache:menu_permission']);
   }
 }
