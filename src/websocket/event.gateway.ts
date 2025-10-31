@@ -10,15 +10,25 @@ export class EventGateway implements OnGatewayConnection {
     @WebSocketServer()
     server: Server;
 
-    handleConnection(client: any, ...args: any[]) {
-        client.join(client);
+    handleConnection(client: Socket, ...args: any[]) {
+        client.join(client.id);
         console.log('handleConnection', `${client.id} has connected`);
     }
 
     @SubscribeMessage('message')
-    handleMessage(@MessageBody() message, @ConnectedSocket() client: Socket) {
-        const { data, event, target } = JSON.parse(message);
-        this.server.to(target).emit(event, data);
+    handleMessage(@MessageBody() message: string | object, @ConnectedSocket() client: Socket) {
+        let payload: any = message;
+        if (typeof message === 'string') {
+            try {
+                payload = JSON.parse(message);
+            } catch (err) {
+                // ignore parse error, leave payload as raw string
+            }
+        }
+        const { data, event, target } = payload || {};
+        if (target && event) {
+            this.server.to(target).emit(event, data);
+        }
     }
 
     @SubscribeMessage('events')
