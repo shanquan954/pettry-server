@@ -1,7 +1,7 @@
 import { AuthService } from './auth.service';
 import bcrypt from 'bcrypt';
 
-describe('AuthService', () => {
+describe('认证服务 AuthService', () => {
   let service: AuthService;
 
   const mockUsersService: any = {};
@@ -25,7 +25,7 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    // construct service with mocks
+    // 使用 mock 构造服务实例
     service = new AuthService(
       mockUsersService,
       mockUserRepository,
@@ -34,7 +34,7 @@ describe('AuthService', () => {
     );
   });
 
-  test('generateTokens should return tokens when valid', () => {
+  test('generateTokens - 有效参数应返回 access 和 refresh token', () => {
     mockJwtService.sign.mockImplementation((payload: any, opts: any) => `signed-${payload.tag}`);
     const tokens = service.generateTokens(1, 'v1');
     expect(tokens).toHaveProperty('accessToken', 'signed-access');
@@ -42,11 +42,11 @@ describe('AuthService', () => {
     expect(mockJwtService.sign).toHaveBeenCalledTimes(2);
   });
 
-  test('generateTokens should throw HttpException when invalid params', () => {
+  test('generateTokens - 无效参数应抛出异常', () => {
     expect(() => service.generateTokens(0 as any, '')).toThrow();
   });
 
-  test('login should authenticate and return tokens', async () => {
+  test('login - 成功认证应返回 token 且在 redis 设置版本', async () => {
     const password = 'PaSs12!';
     const hashed = bcrypt.hashSync(password, 1);
     const user = { id: 2, username: 'u1', password: hashed, status: 1 } as any;
@@ -58,13 +58,11 @@ describe('AuthService', () => {
 
     expect(tokens.accessToken).toBe('t-access');
     expect(tokens.refreshToken).toBe('t-refresh');
-    // version should be set in redis
-    const key = `USER_PASSWORD_VERSION_PREFIX:${user.id}`;
-    // we don't know prefix constant here; ensure redis set was called at least once
+    // 确保 redis.set 被调用以保存密码版本
     expect(mockRedis.set).toHaveBeenCalled();
   });
 
-  test('refresh should verify token and issue new ones', async () => {
+  test('refresh - 验证刷新令牌并签发新令牌', async () => {
     const payload = { sub: 2, version: 'v1', tag: 'refresh' } as any;
     mockJwtService.verify.mockReturnValueOnce(payload);
     mockUserRepository.findOneBy.mockResolvedValueOnce({ id: 2, status: 1 });

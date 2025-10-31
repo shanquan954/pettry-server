@@ -1,7 +1,7 @@
 import { ConfigService } from './config.service';
 import { HttpException } from '@nestjs/common';
 
-describe('ConfigService', () => {
+describe('配置服务 ConfigService', () => {
   let service: ConfigService;
   const mockRepository: any = {
     find: jest.fn(),
@@ -17,12 +17,12 @@ describe('ConfigService', () => {
     service = new ConfigService(mockRepository, mockDataSource);
   });
 
-  test('getConfigByGroup should throw if group empty', async () => {
+  test('getConfigByGroup - 当 group 为空时应抛出异常', async () => {
     await expect(service.getConfigByGroup('')).rejects.toThrow(HttpException);
     await expect(service.getConfigByGroup('  ')).rejects.toThrow(HttpException);
   });
 
-  test('getConfigByGroup should return repository results', async () => {
+  test('getConfigByGroup - 应返回仓库查询结果', async () => {
     const items = [{ id: 1, group: 'g1', key: 'k', value: 'v' }];
     mockRepository.find.mockResolvedValueOnce(items);
     const res = await service.getConfigByGroup('g1');
@@ -30,19 +30,19 @@ describe('ConfigService', () => {
     expect(mockRepository.find).toHaveBeenCalledWith({ where: { group: 'g1' } });
   });
 
-  test('findOne should validate and throw 404 if not found', async () => {
+  test('findOne - 当配置不存在时应抛出 404', async () => {
     mockRepository.findOneBy.mockResolvedValueOnce(undefined);
     await expect(service.findOne('g.k')).rejects.toThrow(HttpException);
   });
 
-  test('findOne should return config when found', async () => {
+  test('findOne - 当配置存在时应返回该配置', async () => {
     const cfg = { id: 1, group: 'g', key: 'k', value: 'v' };
     mockRepository.findOneBy.mockResolvedValueOnce(cfg);
     const res = await service.findOne('g.k');
     expect(res).toBe(cfg);
   });
 
-  test('saveConfigByGroup should call transaction and save', async () => {
+  test('saveConfigByGroup - 应调用事务并保存新的配置', async () => {
     const group = 'g';
     const input = { config: [{ key: 'k', value: 'v' }] } as any;
     const called: any[] = [];
