@@ -70,7 +70,7 @@ export class UsersService {
     });
     return {
       items,
-      total: await this.roleRepository.count(),
+      total: await this.userRepository.count(),
     };
   }
 
@@ -232,6 +232,13 @@ export class UsersService {
 
   async verifyPassword(sub: number, password: string) {
     const user = await this.userRepository.findOneByOrFail({ id: sub });
+    
+    // 检查用户状态
+    if (user.status === 0) {
+      throw new HttpException('账户已被禁用', 403);
+    }
+
+    // 验证密码
     if (!bcrypt.compareSync(password, user.password)) {
       throw new HttpException('密码错误', 400);
     }
@@ -240,16 +247,32 @@ export class UsersService {
 
   async changePassword(sub: number, oldPassword: string, newPassword: string) {
     const user = await this.userRepository.findOneByOrFail({ id: sub });
+    
+    // 检查用户状态
+    if (user.status === 0) {
+      throw new HttpException('账户已被禁用，无法修改密码', 403);
+    }
+
+    // 验证旧密码
     if (!bcrypt.compareSync(oldPassword, user.password)) {
       throw new HttpException('原密码错误', 400);
     }
-    user.password = bcrypt.hashSync(newPassword, 10);
-    await this.userRepository.save(user);
 
-    // 生成新的密码版本，使所有旧令牌失效
-    const newVersion = v4();
-    const redis = this.redisService.getRedis();
-    await redis.set(USER_PASSWORD_VERSION_PREFIX + ':' + user.id, newVersion);
+    // 验证新密码强度
+    if (newPassword.length < 6) {
+      throw new HttpException('新密码长度不能小于6位', 400);
+    }
+
+    // 更新密码
+    await this.dataSource.transaction(async manager => {
+      user.password = bcrypt.hashSync(newPassword, 10);
+      await manager.save(User, user);
+
+      // 生成新的密码版本，使所有旧令牌失效
+      const newVersion = v4();
+      const redis = this.redisService.getRedis();
+      await redis.set(USER_PASSWORD_VERSION_PREFIX + ':' + user.id, newVersion);
+    });
 
     return { message: '密码修改成功，请重新登录' };
   }
