@@ -121,7 +121,7 @@ export class AuthService {
       const passwordVersion = await redis.get(
         `${USER_PASSWORD_VERSION_PREFIX}:${payload.sub}`
       );
-      
+
       if (!passwordVersion) {
         throw new UnauthorizedException('登录已过期');
       }
@@ -129,14 +129,15 @@ export class AuthService {
       if (passwordVersion !== payload.version) {
         throw new UnauthorizedException('登录已过期，密码可能已被修改');
       }
-
+      const version = v4();
+      await redis.set(USER_PASSWORD_VERSION_PREFIX + ':' + user.id, version);
       // 生成新的令牌
-      return this.generateTokens(payload.sub, payload.version);
+      return this.generateTokens(user.id, version);
+
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
       }
-      throw new UnauthorizedException('刷新令牌无效或已过期');
       throw new UnauthorizedException(
         process.env.NODE_ENV === 'development'
           ? error.message

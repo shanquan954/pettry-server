@@ -79,7 +79,6 @@ export class UsersService {
    * @param id
    */
   async findOne(id: number) {
-    console.log(`user id: ${id}`);
     return await this.userRepository
       .findOneOrFail({
         where: { id },
@@ -232,7 +231,7 @@ export class UsersService {
 
   async verifyPassword(sub: number, password: string) {
     const user = await this.userRepository.findOneByOrFail({ id: sub });
-    
+
     // 检查用户状态
     if (user.status === 0) {
       throw new HttpException('账户已被禁用', 403);
@@ -247,7 +246,7 @@ export class UsersService {
 
   async changePassword(sub: number, oldPassword: string, newPassword: string) {
     const user = await this.userRepository.findOneByOrFail({ id: sub });
-    
+
     // 检查用户状态
     if (user.status === 0) {
       throw new HttpException('账户已被禁用，无法修改密码', 403);
