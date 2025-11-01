@@ -45,7 +45,7 @@ export class StorageController {
         if (uploadEngine === 'local') {
             return this.localStorageService.upload(file, request);
         } else {
-            throw new Error('不支持的存储引擎');
+            throw new Error('不支持的存储引擎: ' + uploadEngine);
         }
     }
 
@@ -64,7 +64,7 @@ export class StorageController {
     @MenuPermission('storage:delete', '删除')
     async delete(@Body() storageDeleteDto: StorageDeleteDto) {
         const { value } = await this.configService.findOne('basic.storageEngine');
-        const uploadEngine = storageDeleteDto.storage || value || 'local';
+        storageDeleteDto.storage = storageDeleteDto.storage || value || 'local';
         return this.storageService.delete(storageDeleteDto);
     }
 
