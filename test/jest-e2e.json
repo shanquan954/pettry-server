@@ -1,0 +1,33 @@
+{
+  "displayName": {
+    "name": "E2E Tests",
+    "color": "blue"
+  },
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
+  "rootDir": "..",
+  "testRegex": ".e2e-spec.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": ["ts-jest", {
+      "tsconfig": "<rootDir>/tsconfig.json"
+    }]
+  },
+  "collectCoverage": false,
+  "clearMocks": true,
+  "testEnvironment": "node",
+  "testTimeout": 30000,
+  "maxWorkers": 1,
+  "setupFilesAfterEnv": [
+    "<rootDir>/test/setup.ts"
+  ],
+  "moduleNameMapper": {
+    "^src/(.*)$": "<rootDir>/src/$1",
+    "^#/(.*)$": "<rootDir>/src/$1"
+  },
+  "verbose": false,
+  "forceExit": true,
+  "detectOpenHandles": true
+}
