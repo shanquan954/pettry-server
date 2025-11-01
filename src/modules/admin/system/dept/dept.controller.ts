@@ -18,6 +18,13 @@ export class DeptController {
         return this.deptService.findAll();
     }
 
+    @Get(':id')
+    @ApiOperation({ summary: '获取部门详情' })
+    @MenuPermission('system:dept:list', '详情')
+    findOne(@Param('id') id: number) {
+        return this.deptService.findOne(id);
+    }
+
     @Post()
     @ApiOperation({ summary: '创建部门' })
     @MenuPermission('system:dept:create', '创建')

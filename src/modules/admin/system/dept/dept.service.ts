@@ -3,7 +3,7 @@ import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import _ from "lodash";
 import { DataSource, In, TreeRepository } from "typeorm";
-import { CreateDeptDto, DeptListDto, UpdateDeptDto } from "./dept.dto";
+import { CreateDeptDto, UpdateDeptDto } from "./dept.dto";
 import { Dept } from "./dept.entity";
 
 @Injectable()
@@ -48,16 +48,16 @@ export class DeptService {
             const parent = await this.deptRepository.findOneBy({
                 id: createDeptDto.parentId,
             });
-            
+
             if (!parent) {
                 throw new HttpException('父级部门不存在', HttpStatus.NOT_FOUND);
             }
-            
+
             dept.parent = parent;
         } else {
             dept.parent = null;
         }
-        
+
         const savedDept = await this.deptRepository.save(dept);
         return {
             id: savedDept.id,
@@ -82,7 +82,7 @@ export class DeptService {
         // 使用事务保证数据一致性
         await this.dataSource.transaction(async manager => {
             const deptRepo = manager.getTreeRepository(Dept);
-            
+
             // 更新基本信息
             const updateData = _.pick(updateDeptDto, ['name', 'order', 'status', 'remark']);
             Object.assign(dept, updateData);
@@ -93,13 +93,13 @@ export class DeptService {
                 if (!parent) {
                     throw new HttpException('父级部门不存在', HttpStatus.NOT_FOUND);
                 }
-                
+
                 // 检查是否会形成循环引用
                 const descendants = await deptRepo.findDescendants(dept);
                 if (descendants.some(d => d.id === updateDeptDto.parentId)) {
                     throw new HttpException('不能将上级部门设置为当前部门的子部门', HttpStatus.BAD_REQUEST);
                 }
-                
+
                 dept.parent = parent;
             } else {
                 dept.parent = null;
@@ -115,7 +115,7 @@ export class DeptService {
      */
     async delete(deleteDto: DeleteReqDto) {
         const depts = await this.deptRepository.findBy({ id: In(deleteDto.ids) });
-        
+
         if (depts.length === 0) {
             throw new HttpException('未找到要删除的部门', HttpStatus.NOT_FOUND);
         }
@@ -123,13 +123,13 @@ export class DeptService {
         let affectedTotal = 0;
         await this.dataSource.transaction(async (manager) => {
             const deptRepo = manager.getRepository(Dept);
-            
+
             for (const dept of depts) {
                 // 检查是否有子部门
-                const hasChildren = await deptRepo.findOne({ 
-                    where: { parent: { id: dept.id } } 
+                const hasChildren = await deptRepo.findOne({
+                    where: { parent: { id: dept.id } }
                 });
-                
+
                 if (hasChildren) {
                     throw new HttpException(
                         `部门 ${dept.name} 存在子部门，请先删除子部门`,
@@ -141,13 +141,13 @@ export class DeptService {
                 dept.users = [];
                 dept.parent = null;
                 dept.children = [];
-                
+
                 await deptRepo.save(dept);
                 const result = await deptRepo.delete(dept.id);
                 affectedTotal += result.affected || 0;
             }
         });
-        
-        return affectedTotal;
+
+        return { affected: affectedTotal };
     }
 }
