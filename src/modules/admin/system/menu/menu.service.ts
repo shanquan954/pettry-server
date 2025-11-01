@@ -1,7 +1,6 @@
 import { DiscoveryService } from '@golevelup/nestjs-discovery';
 import {
   BadRequestException,
-  HttpException,
   Injectable,
   NotFoundException
 } from '@nestjs/common';
@@ -43,7 +42,7 @@ export class MenuService {
       menu.children = await this.getRouters(authCodes, menu.id);
     }
 
-    return menus.sort((a, b) => b.order - a.order);
+    menus.sort((a, b) => b.order - a.order);
 
     return menus;
   }
@@ -90,7 +89,7 @@ export class MenuService {
     return this.menuRepository.findTrees();
   }
 
-  private sortTree(nodes: Menu[]): Menu[] {
+  sortTree(nodes: Menu[]): Menu[] {
     return nodes
       .sort((a, b) => b.order - a.order)
       .map(node => ({
@@ -139,7 +138,7 @@ export class MenuService {
     if (menu.id) {
       where.id = Not(menu.id);
     }
-    
+
     if (await this.menuRepository.exists({ where })) {
       throw new BadRequestException('权限代码已存在');
     }
@@ -229,7 +228,7 @@ export class MenuService {
         menu.roles = [];
         menu.parent = null;
         menu.children = [];
-        
+
         await manager.getRepository(Menu).save(menu);
         const result = await manager.getRepository(Menu).delete(menu.id);
         affectedTotal += result.affected ?? 0;
