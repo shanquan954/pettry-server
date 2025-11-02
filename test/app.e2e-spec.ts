@@ -1,7 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { AppModule } from 'src/app.module';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
 
 describe('首页模块', () => {
   let app: INestApplication;

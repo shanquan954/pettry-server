@@ -1,7 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { AppModule } from 'src/app.module';
 import request from 'supertest';
-import { AppModule } from '../../../../src/app.module';
 import { findMenuById, loginAsAdmin, setApp } from '../../../shared/utils/test-helper';
 
 describe('菜单模块', () => {

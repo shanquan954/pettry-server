@@ -2,8 +2,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as fs from 'fs';
 import * as path from 'path';
+import { AppModule } from 'src/app.module';
 import request from 'supertest';
-import { AppModule } from '../../../../src/app.module';
 import { loginAsAdmin, setApp } from '../../../shared/utils/test-helper';
 
 describe('存储模块', () => {
