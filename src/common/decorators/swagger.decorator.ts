@@ -81,7 +81,7 @@ export const ApiOkDataResponse = <
         type: 'object',
         properties: {
           data: schema,
-          code: { type: 'number', example: 1 },
+          code: { type: 'number', example: 0 },
           message: { type: 'string' },
           timestamp: { type: 'number' },
         },
@@ -118,7 +118,7 @@ export const ApiCreateDataResponse = <DataDto extends Type<unknown>>(
               },
             ],
           },
-          code: { type: 'number', example: 1 },
+          code: { type: 'number', example: 0 },
           message: { type: 'string' },
           timestamp: { type: 'number' },
         },
