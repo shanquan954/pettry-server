@@ -1,5 +1,15 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
+/**
+ * 初始化数据迁移
+ * 插入项目启动所需的基础数据：
+ * - 配置数据（config）
+ * - 部门数据（dept）及其闭包表数据
+ * - 菜单数据（menu）及其闭包表数据，包括 StorageDelete 菜单项
+ * - 角色数据（role）及其菜单权限关联
+ * - 用户数据（user）及其角色、部门关联
+ * - 存储数据（storage）
+ */
 export class InitData1761637126727 implements MigrationInterface {
     name = 'InitData1761637126727'
 
@@ -52,7 +62,8 @@ export class InitData1761637126727 implements MigrationInterface {
             ('2025-04-25 15:28:09.309827', '2025-04-26 13:39:13.000000', 26, 'UserUpdate', 'system:user:update', 'button', '', NULL, 0, 'common.edit', NULL, NULL, NULL, NULL, NULL, true, true, true, true, NULL, true, NULL, NULL, NULL, NULL, 21, NULL, NULL, NULL, 1),
             ('2025-04-25 15:29:19.201969', '2025-04-26 13:39:15.000000', 27, 'UserCreate', 'system:user:create', 'button', '', NULL, 0, 'common.create', NULL, NULL, NULL, NULL, NULL, true, true, true, true, NULL, true, NULL, NULL, NULL, NULL, 21, NULL, NULL, NULL, 1),
             ('2025-04-25 15:29:47.317466', '2025-04-26 13:38:53.000000', 28, 'UserDelete', 'system:user:delete', 'button', '', NULL, 0, 'common.delete', NULL, NULL, NULL, NULL, NULL, true, true, true, true, NULL, false, NULL, NULL, NULL, NULL, 21, NULL, NULL, NULL, 1),
-            ('2025-04-28 11:15:16.248413', '2025-04-28 16:57:30.000000', 29, 'Storage', 'storage:list', 'menu', '/storage', '/storage/list', 0, 'storage.title', 'carbon:ibm-cloud-vpc-file-storage', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1)
+            ('2025-04-28 11:15:16.248413', '2025-04-28 16:57:30.000000', 29, 'Storage', 'storage:list', 'menu', '/storage', '/storage/list', 0, 'storage.title', 'carbon:ibm-cloud-vpc-file-storage', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1),
+            ('2025-11-01 13:34:50.508867', '2025-11-01 13:34:50.508867', 31, 'StorageDelete', 'storage:delete', 'button', '', NULL, 0, '删除', NULL, NULL, NULL, NULL, NULL, true, true, true, true, NULL, false, NULL, NULL, NULL, NULL, 29, NULL, NULL, NULL, 1)
         `);
 
         // 设置 menu 序列值
@@ -69,7 +80,7 @@ export class InitData1761637126727 implements MigrationInterface {
             (18, 18), (18, 19), (18, 20),
             (19, 19), (20, 20),
             (21, 21), (21, 26), (21, 27), (21, 28),
-            (22, 22), (23, 23), (24, 24), (25, 25), (26, 26), (27, 27), (28, 28), (29, 29)
+            (22, 22), (23, 23), (24, 24), (25, 25), (26, 26), (27, 27), (28, 28), (29, 29), (29, 31), (31, 31)
         `);
 
         // 插入 role 数据
@@ -85,7 +96,7 @@ export class InitData1761637126727 implements MigrationInterface {
         // 插入 roles_menus 数据
         await queryRunner.query(`
             INSERT INTO roles_menus ("roleId", "menuId") VALUES
-            (4, 1), (4, 2), (4, 8), (4, 11), (4, 13), (4, 14), (4, 15), (4, 16), (4, 17), (4, 18), (4, 19), (4, 20), (4, 21), (4, 23), (4, 24), (4, 25), (4, 26), (4, 27), (4, 28)
+            (4, 1), (4, 2), (4, 8), (4, 11), (4, 13), (4, 14), (4, 15), (4, 16), (4, 17), (4, 18), (4, 19), (4, 20), (4, 21), (4, 23), (4, 24), (4, 25), (4, 26), (4, 27), (4, 28), (4, 29), (4, 31)
         `);
 
         // 插入 storage 数据
