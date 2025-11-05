@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:latest
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nest-starter-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.20.0'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run database migrations
+        run: pnpm run migration:run
+        env:
+          NODE_ENV: development
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+          POSTGRES_USERNAME: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DATABASE: nest-starter-test
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+          REDIS_PASSWORD: ''
+          REDIS_DB: 0
+          REDIS_PREFIX: nest-starter-test
+          APP_PORT: 3000
+          APP_NAME: nest-starter
+          CORS_ORIGIN: http://localhost:3000
+          JWT_SECRET: test-secret-key
+          JWT_EXPIRES_IN: 7d
+
+      - name: Run tests
+        run: pnpm run test
+        env:
+          NODE_ENV: development
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+          POSTGRES_USERNAME: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DATABASE: nest-starter-test
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+          REDIS_PASSWORD: ''
+          REDIS_DB: 0
+          REDIS_PREFIX: nest-starter-test
+          APP_PORT: 3000
+          APP_NAME: nest-starter
+          CORS_ORIGIN: http://localhost:3000
+          JWT_SECRET: test-secret-key
+          JWT_EXPIRES_IN: 7d
+
+      - name: Build project
+        run: pnpm run build
+        env:
+          NODE_ENV: production
+
