@@ -1,8 +1,5 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigController } from '../common/config/config.controller';
-import { Config } from '../common/config/config.entity';
-import { ConfigService } from '../common/config/config.service';
 import { DeptController } from './dept/dept.controller';
 import { Dept } from './dept/dept.entity';
 import { DeptService } from './dept/dept.service';
@@ -22,4 +19,4 @@ import { UsersService } from './user/users.service';
   controllers: [UserController, RoleController, MenuController, DeptController],
   exports: [UsersService, RoleService, MenuService, DeptService, TypeOrmModule],
 })
-export class SystemModule { }
+export class SystemModule {}
