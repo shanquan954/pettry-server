@@ -34,6 +34,10 @@ lerna-debug.log*
 !.vscode/launch.json
 !.vscode/extensions.json
 
+# IDE - Cursor
+.cursor/*
+!.cursor/mcp.json.example
+
 # local env files
 .env.local
 .env.*.local
