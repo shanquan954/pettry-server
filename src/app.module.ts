@@ -12,7 +12,7 @@ import { HttpInterceptor } from './common/interceptors/http.interceptor';
 import { AdminModule } from './modules/admin/admin.module';
 import { TypeormLoggerService } from './shared/logger/typeorm-logger.service';
 import { SharedModule } from './shared/shared.module';
-import { EventModule } from './websocket/event.module';
+import { EventModule } from './modules/websocket/event.module';
 
 @Module({
   imports: [

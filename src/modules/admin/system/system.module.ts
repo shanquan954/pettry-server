@@ -13,13 +13,13 @@ import { RoleController } from './role/role.controller';
 import { Role } from './role/role.entity';
 import { RoleService } from './role/role.service';
 import { User } from './user/user.entity';
-import { UsersController } from './user/users.controller';
+import { UserController } from './user/user.controller';
 import { UsersService } from './user/users.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([User, Role, Menu, Dept])],
   providers: [UsersService, RoleService, MenuService, DeptService],
-  controllers: [UsersController, RoleController, MenuController, DeptController],
+  controllers: [UserController, RoleController, MenuController, DeptController],
   exports: [UsersService, RoleService, MenuService, DeptService, TypeOrmModule],
 })
 export class SystemModule { }
